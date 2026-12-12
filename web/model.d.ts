@@ -1,0 +1,7 @@
+export type Point = [x:number,y:number,pressure:number,tiltX:number,tiltY:number]
+export interface Camera {x:number;y:number;z:number}
+export interface Mark {
+ kind:string; points:Point[]; width:number; color:string; curve:number; sides:number
+}
+export interface Page {marks:Mark[]; view:Camera; background:number; pdf?:string}
+export interface Board {version:1;name:string;pages:Page[];index:number}

@@ -1,0 +1,17 @@
+<!doctype html><title>FreeBoard</title><canvas></canvas><script type=module>
+import {ink,sample,zoom} from './ink.js'
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),v={x:0,y:0,z:1},marks=[]
+document.body.style.margin=0
+canvas.style.touchAction='none'
+let active
+function render(){
+ canvas.width=innerWidth;canvas.height=innerHeight
+ c.setTransform(v.z,0,0,v.z,-v.x*v.z,-v.y*v.z)
+ marks.forEach(m=>ink(c,m))
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);marks.push(active={points:[sample(v,e)],width:4,color:'#143857',curve:1});render()}
+canvas.onpointermove=e=>{if(active){active.points.push(sample(v,e));render()}}
+canvas.onlostpointercapture=()=>active=null
+canvas.onwheel=e=>{e.preventDefault();if(active)return;if(e.ctrlKey)zoom(v,e.x,e.y,v.z*Math.exp(-e.deltaY*.002));else v.y+=e.deltaY/v.z;render()}
+onresize=render;render()
+</script>
