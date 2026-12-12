@@ -1,0 +1,8 @@
+bin/
+obj/
+*.user
+*.freeboard
+*.pdf
+*.log
+.vs/
+node_modules/
