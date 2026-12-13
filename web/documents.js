@@ -15,7 +15,7 @@ export function documents(get,load,importPages,notice){
   finally{writing=false;if(n!==revision)flush()}
  }
  function dirty(){
-  revision++;pending=true;state('Saving recovery…','#eea528')
+  revision++;pending=true;state('Saving recovery.','#eea528')
   clearTimeout(timer);timer=setTimeout(flush,650)
  }
  window.addEventListener('beforeunload',e=>{if(pending){flush();e.preventDefault();e.returnValue=true}})
@@ -48,12 +48,14 @@ export function documents(get,load,importPages,notice){
  const pdf=wrap(async()=>{
   const [h]=await showOpenFilePicker({types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]})
   const original=get()
-  notice('Reading PDF pages…')
+  notice('Reading PDF pages.')
   const r=await fetch('pdf',{method:'POST',headers:{'X-Board':'1'},body:await h.getFile()})
   if(!r.ok)throw Error('Cannot import PDF. Check the file and its size.')
   const pages=await r.json()
   if(original!==get())return
-  await importPages(pages);notice('Imported '+pages.length+' slides')
+  document.body.inert=true
+  try{await importPages(pages)}finally{document.body.inert=false}
+  notice('Imported '+pages.length+' slides')
  })
  const print=wrap(async()=>{
   const d=get(),p=d.pages[d.index]

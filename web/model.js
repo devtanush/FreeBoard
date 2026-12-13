@@ -5,9 +5,9 @@ export function verify(d){
  const valid=n=>Number.isFinite(n)&&Math.abs(n)<1e10
  if(d.version!==1||typeof d.name!=='string'||!Array.isArray(d.pages)||d.pages.length<2||!Number.isInteger(d.index)||!d.pages[d.index])throw Error('Invalid FreeBoard file')
  for(const p of d.pages){
-  if(!Number.isInteger(p.background)||p.background<0||p.background>5||![p.view.x,p.view.y,p.view.z].every(valid)||p.view.z<=0||!Array.isArray(p.marks)||p.pdf&&!/^data:image\/png;base64,/.test(p.pdf))throw Error('Invalid page')
+  if(!Number.isInteger(p.background)||p.background<0||p.background>5||![p.view.x,p.view.y,p.view.z].every(valid)||p.view.z<.0049||p.view.z>12.01||p.pdf&&(!Array.isArray(p.size)||p.size.length!==2||!p.size.every(n=>valid(n)&&n>0))||!Array.isArray(p.marks)||p.pdf&&!/^data:image\/png;base64,/.test(p.pdf))throw Error('Invalid page')
   for(const m of p.marks){
-   if(!['Pen',...kinds].includes(m.kind)||!/^#[0-9a-f]{6}$/i.test(m.color)||!valid(m.width)||m.width<=0||!valid(m.curve)||!Number.isInteger(m.sides)||m.sides<3||m.sides>64||!Array.isArray(m.points)||m.points.length<(m.kind==='Pen'?1:2)||!m.points.every(a=>Array.isArray(a)&&a.length>=2&&a.every(valid)&&(m.kind!=='Pen'||a.length>=3)))throw Error('Invalid ink or geometry')
+   if(!['Pen',...kinds].includes(m.kind)||!/^#[0-9a-f]{6}$/i.test(m.color)||!valid(m.width)||m.width<=0||m.width>1000||!valid(m.curve)||m.curve<0||m.curve>4||!Number.isInteger(m.sides)||m.sides<3||m.sides>64||!Array.isArray(m.points)||m.points.length<(m.kind==='Pen'?1:2)||!m.points.every(a=>Array.isArray(a)&&a.length>=2&&a.every(valid)&&(m.kind!=='Pen'||a.length>=3&&a[2]>=0&&a[2]<=1)))throw Error('Invalid ink or geometry')
   }
  }
  return d

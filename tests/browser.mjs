@@ -6,7 +6,7 @@ import {mkdtempSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
-const host=spawn('dotnet',['bin/Debug/net10.0/FreeBoard.dll','--test-server'],{windowsHide:true,stdio:['ignore','pipe','inherit']})
+const host=spawn(process.argv[2]||'dotnet',process.argv[2]?['--test-server']:['bin/Debug/net10.0/FreeBoard.dll','--test-server'],{windowsHide:true,stdio:['ignore','pipe','inherit']})
 let edge,server
 const timeout=setTimeout(()=>{console.error('Test timed out');edge?.kill();host.kill();process.exit(1)},45000)
 try{
@@ -22,7 +22,8 @@ try{
   const u=req.url.slice(1)
   if(u===''){res.setHeader('Content-Type','text/html');res.end(html.replace('src="app.js"','src="test.js"'));return}
   if(u==='test.js'){res.setHeader('Content-Type','text/javascript');res.end(readFileSync('tests/workflows.js'));return}
-  if(u==='fixture'){res.end(JSON.stringify(sheets));return}
+  if(u==='fixture'){res.end(fixture());return}
+  if(u==='pdf'){res.end(JSON.stringify(sheets));return}
   const response=await fetch(url+u,{method:req.method,headers:{'X-Board':'1'},body:req.method==='POST'?req:undefined,duplex:'half'})
   res.writeHead(response.status,{'Content-Type':response.headers.get('content-type')||'text/plain'})
   res.end(await response.text())

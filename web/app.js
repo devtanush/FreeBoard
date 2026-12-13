@@ -16,7 +16,10 @@ function render(){
  frame=0
  paint(p(),drag?.original)
  if(selected)handles(selected,v().z)
- if(drag?.mark)draw(overlay,drag.mark)
+ if(drag?.mark){
+  if(drag.tool==='pen'&&drag.mark.points.length>1)drag.cursor=ink(overlay,drag.mark,0,false)
+  else draw(overlay,drag.mark)
+ }
  if(polygon.length)draw(overlay,mark('Free polygon',polygon))
  ui.update()
 }
@@ -25,7 +28,10 @@ function changed(){docs.dirty();render()}
 function reset(){drag=null;polygon=[];selected=null;ui.hide()}
 function choose(tool){
  if(drag)return
- reset();prefs.tool=tool;render()
+ reset();prefs.tool=tool
+ const dark=p().background>=3
+ if(dark&&prefs.color==='#182334')prefs.color='#ffffff'
+ if(!dark&&prefs.color==='#ffffff')prefs.color='#182334';render()
 }
 function go(i){
  if(!doc.pages[i]||drag)return
@@ -132,10 +138,11 @@ function erase(x,y){
  overlay.lineWidth=1.5/v().z;overlay.strokeStyle='#5791db';overlay.stroke()
 }
 live.onpointerdown=e=>{
- if(drag||e.button===2)return
+ if(drag||e.button===2||document.body.inert)return
  ++motion
  if(frame){cancelAnimationFrame(frame);render()}
- if(ui.hide()&&e.pointerType!=='pen')return
+ ui.hide()
+ if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur()
  const a=sample(v(),e),[x,y]=a
  const tool=e.button===5?'erase':e.button===1?'hand':prefs.tool
  if(tool==='shapes'&&prefs.shape==='Free polygon'){
@@ -197,7 +204,18 @@ function end(e){
  if(!d||e.pointerId!==d.id)return
  if(e.type==='pointerup')move(e)
  drag=null
- if(d.tool==='pen'){add(d.mark);return}
+ if(d.tool==='pen'){
+  // Commit only the stroke's bounding rectangle from the live canvas.
+  const m=d.mark,z=v().z*devicePixelRatio
+  if(m.points.length>1)ink(overlay,m,d.cursor,true)
+  const [l,t,r,b]=bounds(m),pad=m.width*2+2/z
+  const x=Math.max(0,Math.floor((l-v().x-pad)*z)),y=Math.max(0,Math.floor((t-v().y-pad)*z))
+  const w=Math.min(live.width,Math.ceil((r-v().x+pad)*z))-x,h=Math.min(live.height,Math.ceil((b-v().y+pad)*z))-y
+  base.save();base.resetTransform()
+  if(w>0&&h>0)base.drawImage(live,x,y,w,h,x,y,w,h)
+  base.restore();layer(overlay,v())
+  history.splice(p().marks,p().marks.length,0,m);docs.dirty();ui.update();return
+ }
  if(d.tool==='shapes'&&d.mark&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>2){add(d.mark);return}
  const a=p(),after=a.marks
  if(d.before&&after!==d.before)history.run(()=>a.marks=after,()=>a.marks=d.before)
@@ -216,7 +234,7 @@ live.onwheel=e=>{
  request();docs.dirty()
 }
 window.onkeydown=e=>{
- if(drag||e.target.matches('input,textarea,select'))return
+ if(drag||document.body.inert||e.target.matches('input,textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
  {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),h:()=>choose('hand')}
@@ -225,4 +243,5 @@ window.onkeydown=e=>{
 window.onresize=request;onImage(request)
 el('name').value=doc.name
 el('name').oninput=e=>{doc.name=e.target.value;docs.dirty()}
-render();docs.restore()
+document.body.inert=true
+render();docs.restore().finally(()=>document.body.inert=false)
