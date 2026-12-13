@@ -127,7 +127,20 @@ input[type=color]{width:36px;height:34px;border:0;background:none}
 .grid button{flex-direction:column;font-size:12px;background-color:var(--tile)}
 .grid button:hover,.grid button.active{background-color:var(--active)}
 .grid canvas{position:static;width:54px;height:38px;pointer-events:none}
-section.slide-picker{width:min(500px,calc(100vw - 16px))}
+section.slide-picker{
+ width:min(500px,calc(100vw - 16px));
+ transform-origin:var(--drawer-origin,50%) bottom;
+ transform:translateY(0) scale(1);
+ opacity:1;
+ transition:transform 240ms cubic-bezier(.18,.77,.25,1),opacity 190ms ease-out;
+}
+section.slide-picker-away{
+ opacity:0;
+ transform:translateY(12px) scale(.97);
+ transition:transform 165ms cubic-bezier(.4,0,.8,1),opacity 160ms ease-in;
+ pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){section.slide-picker{transition:none}}
 .slide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .slide-tile{display:block;position:relative;padding:3px;min-width:0;background:var(--tile);border:1px solid var(--divider)}
 .slide-tile[aria-current]{border-color:var(--accent);outline:1px solid var(--accent)}

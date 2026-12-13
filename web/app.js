@@ -288,6 +288,7 @@ live.onwheel=e=>{
 window.onkeydown=e=>{
  if(drag||document.body.inert||e.target.matches('input:not([type=range]),textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
+ if(k==='escape'&&ui.closeSlidePicker()){e.preventDefault();return}
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
  {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),l:()=>choose('lasso'),h:()=>choose('hand')}
  if(Object.hasOwn(actions,k)){e.preventDefault();actions[k]()}

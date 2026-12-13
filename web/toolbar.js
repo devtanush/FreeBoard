@@ -17,20 +17,44 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   b.onclick=()=>{if(!busy())fn(b)}
   return b
  }
- let previews
- function hide(){
-  const open=!pop.hidden
+ let previews,closeTimer,reverseSlideClose=false
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+ function isSlidePickerOpen(){
+  return !pop.hidden&&pop.classList.contains('slide-picker')&&!pop.inert
+ }
+ function hideImmediately(){
+  clearTimeout(closeTimer)
+  reverseSlideClose=false
   previews?.disconnect();previews=null
   pop.hidden=true
-  return open
+  pop.inert=false
+  pop.classList.remove('slide-picker-away')
+  list.setAttribute('aria-expanded','false')
+ }
+ function hide(allowReverse=false){
+  if(pop.inert){reverseSlideClose=false;return false}
+  if(pop.hidden)return false
+  if(isSlidePickerOpen()&&!reducedMotion.matches){
+   if(pop.contains(document.activeElement))list.focus({preventScroll:true})
+   list.setAttribute('aria-expanded','false')
+   pop.inert=true
+   reverseSlideClose=allowReverse
+   pop.classList.add('slide-picker-away')
+   closeTimer=setTimeout(hideImmediately,190)
+  }else hideImmediately()
+  return true
  }
  function show(b,high=false,isSlidePicker=false){
-  hide()
+  hideImmediately()
   pop.replaceChildren();pop.classList.toggle('high',high)
-  pop.classList.toggle('slide-picker',isSlidePicker);pop.hidden=false
+  pop.classList.toggle('slide-picker',isSlidePicker)
+  pop.classList.toggle('slide-picker-away',isSlidePicker&&!reducedMotion.matches)
+  pop.hidden=false
   const anchor=b.getBoundingClientRect()
   const left=anchor.left+anchor.width/2-pop.offsetWidth/2
-  pop.style.left=Math.round(Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,left)))+'px'
+  const panelLeft=Math.round(Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,left)))
+  pop.style.left=panelLeft+'px'
+  if(isSlidePicker)pop.style.setProperty('--drawer-origin',Math.round(anchor.left+anchor.width/2-panelLeft)+'px')
   const clearance=Math.ceil(innerHeight-anchor.top+12)
   pop.style.bottom=high?'auto':clearance+'px'
   pop.style.maxHeight=(high?innerHeight-90:Math.max(92,innerHeight-clearance-68))+'px'
@@ -153,7 +177,17 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  button(navigation,'Latest',()=>navigate('last'),'last','Go to the latest mark')
  const prev=button(pages,'Back',()=>go(docRef().index-1),'prev')
  const list=button(pages,'',b=>{
+  if(isSlidePickerOpen()){hide(true);return}
+  if(!pop.hidden&&pop.inert&&reverseSlideClose){
+   // Reverse a close from its current position, keeping previews and scroll position.
+   clearTimeout(closeTimer)
+   pop.inert=false
+   pop.classList.remove('slide-picker-away')
+   list.setAttribute('aria-expanded','true')
+   return
+  }
   show(b,false,true);const d=docRef()
+  list.setAttribute('aria-expanded','true')
   title('Slides')
   const r=row()
   button(r,'Move left',()=>slide('left')).disabled=d.index===0
@@ -179,8 +213,17 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    if(Math.abs(i-d.index)<4)drawThumbnail(canvas,page)
    else previews.observe(canvas)
   })
-  grid.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+  const active=grid.querySelector('[aria-current]')
+  if(active){
+   const tile=active.getBoundingClientRect(),drawer=pop.getBoundingClientRect()
+   if(tile.bottom>drawer.bottom-12)pop.scrollTop+=tile.bottom-drawer.bottom+12
+  }
+  // Measure the starting state so even the first open animates from the button.
+  getComputedStyle(pop).opacity
+  pop.classList.remove('slide-picker-away')
  },'list','Slide list and order')
+ list.setAttribute('aria-controls',pop.id)
+ list.setAttribute('aria-expanded','false')
  const next=button(pages,'Next',()=>go(docRef().index+1),'next')
  button(pages,'New',()=>slide('add'),'add','Insert slide')
  const menu=el('menu');menu.innerHTML=icon('menu')
@@ -237,5 +280,5 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const count=(i+1)+' / '+d.pages.length
   if(list.textContent!==count)list.innerHTML=icon('list')+count
  }
- return {update,hide}
+ return {update,hide,closeSlidePicker:()=>isSlidePickerOpen()&&hide()}
 }
