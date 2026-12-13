@@ -10,7 +10,6 @@ var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 var testHandoff=args.Contains("--test-browser-handoff");
 var testing=testHandoff||args.Contains("--test-server");
 var browserLifetime=new BrowserLifetime();
-var chrome=new WindowChrome(key[..12]);
 var root = testing ? Directory.CreateTempSubdirectory("BoardTests").FullName : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FreeBoard");
 Directory.CreateDirectory(root);
 var backup = Path.Combine(root,"recovery.json");
@@ -40,11 +39,6 @@ app.MapPost("/"+key+"/session/{id:guid}", (Guid id, bool? closed, HttpRequest re
     browserLifetime.Update(id,closed==true);
     return Results.NoContent();
 });
-app.MapGet("/"+key+"/chrome",()=>Results.Json(new {ready=chrome.Ready}));
-app.MapPost("/"+key+"/chrome/{command}", (string command,HttpRequest req)=>{
-    if(req.Headers["X-Board"]!="1")return Results.BadRequest();
-    return chrome.TryCommand(command)?Results.NoContent():Results.NotFound();
-});
 await app.StartAsync();
 var url=app.Urls.Single()+"/"+key+"/";
 if(testing){
@@ -58,7 +52,7 @@ if(testing){
 var edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
 var start=new ProcessStartInfo(edge){UseShellExecute=false};
 start.ArgumentList.Add("--user-data-dir="+Path.Combine(root,"Profile"));
-start.ArgumentList.Add("--app="+url+"?window="+chrome.Token);
+start.ArgumentList.Add("--app="+url);
 start.ArgumentList.Add("--disable-background-mode");
 start.ArgumentList.Add("--no-first-run");
 using var process=Process.Start(start)!;

@@ -71,9 +71,14 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 .bar,.row{display:flex;align-items:center;gap:4px}
 .bar{position:relative;pointer-events:auto}
 .bar>button,.bar>input,.bar>span{position:relative;z-index:0}
-header.bar,#view,footer,section,#toast{position:fixed}
-header{left:16px;top:14px}
-#view{right:16px;top:14px}
+#top-bar,footer,section,#toast{position:fixed}
+#top-bar{
+ top:14px;left:0;right:0;margin-inline:auto;width:max-content;max-width:calc(100% - 24px);
+ gap:6px;padding:5px 7px;flex-wrap:wrap;justify-content:center;z-index:1
+}
+.lesson-controls,#view{display:flex;align-items:center;gap:4px}
+.lesson-controls{padding-right:6px;border-right:1px solid var(--divider)}
+#view{padding-left:2px}
 #name{font:600 14px/1.4 var(--ui-font);border:0;border-radius:8px;background:none;width:152px;padding:4px;color:inherit}
 #zoom{min-width:57px;font-variant-numeric:tabular-nums}
 #status{width:8px;height:8px;border-radius:50%;background:#32ad88;margin:0 10px}
@@ -178,11 +183,10 @@ section.slide-picker-away{
  #toast{bottom:130px}
  #name{width:90px}
  #view button{min-width:30px}
- header,#view{top:6px}
- header{left:6px}
- #view{right:6px}
+ #top-bar{top:6px;max-width:calc(100% - 12px)}
 }
-@media(max-width:480px){#name,#status{display:none}}
+@media(max-width:480px){#name{width:78px}#status{display:none}}
+@media(max-width:340px){.lesson-controls{border:0;padding-right:0}#view button{min-width:26px}}
 #popup:not(.slide-picker):not([hidden]),#toast:not([hidden]),.shortcut-panel[open] .shortcut-list{
  animation:control-enter 140ms cubic-bezier(.2,.75,.25,1) both
 }

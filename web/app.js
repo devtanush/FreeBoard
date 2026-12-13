@@ -7,7 +7,6 @@ import {sample,world,zoom,ink,PenSamples,straightenInk} from './ink.js'
 import {live,overlay,base,paint,layer,handles,resizeHandle,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
-import {connectWindow} from './native-window.js'
 import {reportWindowLifetime} from './window-lifetime.js'
 
 let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
@@ -267,10 +266,8 @@ live.onpointerdown=e=>{
  }
  live.setPointerCapture(e.pointerId)
  const d=drag={id:e.pointerId,a,tool,sx:e.clientX,sy:e.clientY,view:{...v()}}
- if(tool==='pen'||tool==='marker'){
-  d.tool='pen'
+ if(tool==='pen'){
   d.mark=mark('Pen',[a]);d.cursor=0
-  if(tool==='marker')Object.assign(d.mark,{highlighter:true,automaticInk:false,color:prefs.automaticInk?'#ffd60a':prefs.color,width:Math.max(14,prefs.width*3),curve:0})
   d.samples=new PenSamples(d.mark.points,v().z,prefs.smoothing/100)
   draw(overlay,d.mark)
  }else if(tool==='lasso'){
@@ -303,7 +300,7 @@ function move(e){
     d.samples.push(point)
    }
   }
-  if(d.mark.highlighter||!d.cursor&&d.mark.points.length>1)layer(overlay,v())
+  if(!d.cursor&&d.mark.points.length>1)layer(overlay,v())
   d.cursor=ink(overlay,d.mark,d.cursor,false)
  }else if(d.tool==='lasso'){
   const [u,w]=d.outline.at(-1)
@@ -363,9 +360,9 @@ function end(e){
   // Commit only the stroke's bounding rectangle from the live canvas.
   const m=d.mark,z=v().z*devicePixelRatio
   d.samples.finish()
-  const corrected=!m.highlighter&&prefs.straighten&&e.type==='pointerup'?straightenInk(m.points,v().z):null
+  const corrected=prefs.straighten&&e.type==='pointerup'?straightenInk(m.points,v().z):null
   if(corrected){m.points=corrected;d.cursor=0}
-  if(m.highlighter||m.points.length>1){
+  if(m.points.length>1){
    if(!d.cursor)layer(overlay,v())
    ink(overlay,m,d.cursor,true)
   }
@@ -400,11 +397,11 @@ window.onkeydown=e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  if(k==='escape'&&ui.closeSlidePicker()){e.preventDefault();return}
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
- {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),t:()=>choose('text'),m:()=>choose('marker'),l:()=>choose('lasso'),h:()=>choose('hand')}
+ {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),t:()=>choose('text'),l:()=>choose('lasso'),h:()=>choose('hand')}
  if(Object.hasOwn(actions,k)){e.preventDefault();actions[k]()}
 }
 window.onresize=request;onImage(request)
 el('name').value=doc.name
 el('name').oninput=e=>{doc.name=e.target.value;docs.dirty()}
 document.body.inert=true
-render();reportWindowLifetime();connectWindow();docs.restore().finally(()=>document.body.inert=false)
+render();reportWindowLifetime();docs.restore().finally(()=>document.body.inert=false)

@@ -62,7 +62,7 @@ export function handles(m,z,showResize=true){
  c.fill();c.stroke()
 }
 export function paperStyle(p){
- return p.background===-1?(document.documentElement.dataset.theme==='dark'?6:0):p.background
+ return p.background===-1?(document.documentElement.dataset.theme==='dark'?3:0):p.background
 }
 export function inkForPage(mark,p){
  if(!mark.automaticInk)return mark
@@ -71,19 +71,8 @@ export function inkForPage(mark,p){
 }
 function drawPaper(c,p,x,y,W,H,scale){
  const style=paperStyle(p)
- c.fillStyle=style===6?'#1c1c1e':style>=3?'#252525':'#ffffff';c.fillRect(x,y,W,H)
- if(style===6){
-  let step=20
-  while(step*scale<8)step*=2
-  c.fillStyle='#333337';c.beginPath()
-  const radius=.7/scale
-  for(let py=Math.ceil(y/step)*step;py<y+H;py+=step){
-   for(let px=Math.ceil(x/step)*step;px<x+W;px+=step){
-    c.moveTo(px+radius,py);c.arc(px,py,radius,0,Math.PI*2)
-   }
-  }
-  c.fill()
- }else if(style%3){
+ c.fillStyle=style>=3?'#252525':'#ffffff';c.fillRect(x,y,W,H)
+ if(style%3){
   let step=p.spacing??defaultSpacing
   while(step*scale<5)step*=2
   const snap=(value,origin)=>origin+(Math.floor((value-origin)*scale)+.5)/scale

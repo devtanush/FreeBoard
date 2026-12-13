@@ -44,7 +44,7 @@ try{
  check(getComputedStyle(live).cursor.startsWith('url('),'Eraser has an outline cursor')
  stroke(150,110,150,110);check(!pixel(150,110)[3],'erase')
  click('undo')
- click('new-page')
+ find('New','pages').click()
  check(!pixel(150,110)[3],'new slide')
  find('Back','pages').click();check(pixel(150,110)[3],'previous slide keeps ink')
  find('Next','pages').click()
@@ -103,7 +103,7 @@ try{
  check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text after theme toggle')
  const darkUI=getComputedStyle(document.documentElement).getPropertyValue('--text').trim()
  check(document.documentElement.dataset.theme!=='dark'||['#d7d7d7','rgb(215, 215, 215)'].includes(darkUI),'dark appearance uses soft gray text')
- check(getComputedStyle(get('workspace-header')).backdropFilter.includes('blur'),'glass surface')
+ check(getComputedStyle(get('top-bar')).backdropFilter.includes('blur'),'glass surface')
  check(pixel(150,110)[3]&&pixel(150,110)[0]===(original==='dark'?24:255),'automatic ink stays visible')
  theme.click()
  await new Promise(r=>setTimeout(r,450))
@@ -225,7 +225,7 @@ try{
  slideMenu.click();find('Delete all').click()
  check(!drawer.hidden&&drawer.querySelectorAll('.slide-tile').length===1,'delete all leaves one blank slide and keeps the drawer open')
  click('undo')
- check(slideMenu.textContent.endsWith('of 3'),'one undo restores the entire slide deck')
+ check(slideMenu.textContent.endsWith('/ 3'),'one undo restores the entire slide deck')
  await new Promise(r=>setTimeout(r,900))
  document.title='WORKFLOWS PASSED'
 }catch(e){document.title=String(e)+' '+e.stack}

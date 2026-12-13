@@ -50,11 +50,4 @@ assert.equal(segments.at(-1)[3],m.color)
 segments=[]
 ink(ctx,{...m,curve:0,points:[[0,0,.5],[10,10,.5],[20,0,.5]]})
 assert.deepEqual(segments[1].slice(4),[10,10])
-let passes=0
-const markerContext={
- save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},
- stroke(){assert.equal(this.globalAlpha,.29);passes++}
-}
-ink(markerContext,{...m,highlighter:true,points:[[0,0,.5],[10,3,.5],[20,0,.5]]})
-assert.equal(passes,1,'marker blends once across the whole stroke')
 console.log("Ink replay, pressure, fallback and focus tests passed")

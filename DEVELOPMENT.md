@@ -2,7 +2,7 @@
 Your classroom. Your canvas. Unlimited space.
 
 ## Run on Windows
-Extract the whole Windows folder. Keep the files together and open FreeBoard.exe. Requires Microsoft Edge, Windows PowerShell 5.1 and the x64 ASP.NET Core 10 runtime (included with the .NET 10 SDK). Use one instance at a time. The interface uses locally installed SF Pro or Inter, with the system font as a fallback. The upper bar holds window and document actions, and the floating dock holds drawing tools. Search pages by page number or text in the page navigator. The Share button saves a lesson copy for sending.
+Extract the whole Windows folder. Keep the files together and open FreeBoard.exe. Requires Microsoft Edge, Windows PowerShell 5.1 and the x64 ASP.NET Core 10 runtime (included with the .NET 10 SDK). Use one instance at a time. The interface uses locally installed SF Pro or Inter when available, with the system font as a fallback.
 
 Tap Pen again for ink width, color and pressure. Tap Eraser again to include shapes. Select a mark by its outline and drag the circular handle to resize. Use Lasso (L) to loop around multiple marks, then press Delete or use the toolbar button. Clear takes effect immediately and supports Undo. Every slide scrolls vertically without a fixed edge. Use Ctrl + wheel to zoom. The sun and moon button switches the interface appearance. Auto paper follows that preference. PDFs append as slides. Print exports the active PDF page or the visible board through the Windows print dialog.
 
