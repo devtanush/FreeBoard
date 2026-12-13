@@ -47,12 +47,12 @@ export function inkForPage(mark,p){
 }
 function drawPaper(c,p,x,y,W,H,scale){
  const style=paperStyle(p)
- c.fillStyle=style>=3?'#182332':'#ffffff';c.fillRect(x,y,W,H)
+ c.fillStyle=style>=3?'#252525':'#ffffff';c.fillRect(x,y,W,H)
  if(style%3){
   let step=p.spacing??defaultSpacing
   while(step*scale<5)step*=2
   const snap=(value,origin)=>origin+(Math.floor((value-origin)*scale)+.5)/scale
-  c.strokeStyle=style>=3?'#40516a':'#6681a4';c.lineWidth=1/scale;c.beginPath()
+  c.strokeStyle=style>=3?'#555555':'#6681a4';c.lineWidth=1/scale;c.beginPath()
   for(let i=Math.floor(y/step)*step;i<y+H;i+=step){
    const line=snap(i,y)
    c.moveTo(x,line);c.lineTo(x+W,line)

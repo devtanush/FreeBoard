@@ -20,6 +20,9 @@ Run from the project directory with the .NET 10 SDK and Node 24.
     node tests/ink.mjs
     node tests/model.mjs
     node tests/browser.mjs
+    node tests/launch.mjs
+
+The launcher waits for the app window to report in if Edge hands off to another process. Closing the last window gives the local host a short grace period so quick reloads and pending saves can finish. The launch test simulates a handoff and quick reopen.
 
 The Edge test uses synthetic PointerEvents and substitutes file handles and pointer capture. The Windows PDF converter runs on a generated two-page fixture. The 10,000-stroke benchmark covers bounds and serialization only.
 

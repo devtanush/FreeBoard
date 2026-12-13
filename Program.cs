@@ -7,7 +7,9 @@ builder.Logging.ClearProviders();
 builder.WebHost.ConfigureKestrel(k=>k.Listen(IPAddress.Loopback,0));
 var app = builder.Build();
 var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-var testing=args.Contains("--test-server");
+var testHandoff=args.Contains("--test-browser-handoff");
+var testing=testHandoff||args.Contains("--test-server");
+var browserLifetime=new BrowserLifetime();
 var root = testing ? Directory.CreateTempSubdirectory("BoardTests").FullName : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FreeBoard");
 Directory.CreateDirectory(root);
 var backup = Path.Combine(root,"recovery.json");
@@ -32,9 +34,21 @@ app.MapPost("/"+key+"/save",async (HttpRequest req)=>{
     } finally {gate.Release();}
 }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(512L*1024*1024));
 app.MapPost("/"+key+"/pdf",Pdf.Import).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(128L*1024*1024));
+app.MapPost("/"+key+"/session/{id:guid}", (Guid id, bool? closed, HttpRequest req)=>{
+    if(req.Headers["X-Board"]!="1")return Results.BadRequest();
+    browserLifetime.Update(id,closed==true);
+    return Results.NoContent();
+});
 await app.StartAsync();
 var url=app.Urls.Single()+"/"+key+"/";
-if(testing){Console.WriteLine(url);await app.WaitForShutdownAsync();return;}
+if(testing){
+    Console.WriteLine(url);
+    if(testHandoff){
+        await browserLifetime.WaitAsync(Task.CompletedTask, app.Lifetime.ApplicationStopping);
+        await app.StopAsync();
+    }else await app.WaitForShutdownAsync();
+    return;
+}
 var edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
 var start=new ProcessStartInfo(edge){UseShellExecute=false};
 start.ArgumentList.Add("--user-data-dir="+Path.Combine(root,"Profile"));
@@ -42,5 +56,5 @@ start.ArgumentList.Add("--app="+url);
 start.ArgumentList.Add("--disable-background-mode");
 start.ArgumentList.Add("--no-first-run");
 using var process=Process.Start(start)!;
-await process.WaitForExitAsync();
+await browserLifetime.WaitAsync(process.WaitForExitAsync(), app.Lifetime.ApplicationStopping);
 await app.StopAsync();

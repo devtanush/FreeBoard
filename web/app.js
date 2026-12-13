@@ -5,6 +5,7 @@ import {sample,world,zoom,ink,stabilizedPoint} from './ink.js'
 import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
+import {reportWindowLifetime} from './window-lifetime.js'
 
 let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
 let selection=new Set()
@@ -288,4 +289,4 @@ window.onresize=request;onImage(request)
 el('name').value=doc.name
 el('name').oninput=e=>{doc.name=e.target.value;docs.dirty()}
 document.body.inert=true
-render();docs.restore().finally(()=>document.body.inert=false)
+render();reportWindowLifetime();docs.restore().finally(()=>document.body.inert=false)

@@ -58,11 +58,11 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   for(const width of [1,2,4,6,10,16]){
    const c=button(sizes,'',()=>{s.width=width;pen(b)},'',width+' px')
    c.classList.toggle('active',width===s.width)
-   c.style.backgroundColor=s.color==='#ffffff'?'#59677d':''
+   c.style.backgroundColor=s.color==='#ffffff'?'#575757':''
    const dot=make(c,'span');dot.style.cssText='border-radius:50%;background:'+s.color+';width:'+width+'px;height:'+width+'px'
   }
   const bar=make(pop,'div')
-  function preview(){bar.style.cssText='margin:12px auto;border-radius:16px;background:'+s.color+';height:'+s.width+'px;box-shadow:0 0 0 1px #aabbcc'}
+  function preview(){bar.style.cssText='margin:12px auto;border-radius:16px;background:'+s.color+';height:'+s.width+'px;box-shadow:0 0 0 1px var(--swatch-edge)'}
   preview();range('Width (px)','width',.5,30,.5,preview)
   check('Use tablet pressure','pressure');range('Pressure curve','curve',.25,2,.05)
  }
@@ -100,10 +100,10 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    const a=button(grid,n,()=>{setPaper(i);updatePaperOptions()})
    tiles.push(a)
    const sw=make(a,'div')
-   sw.style.cssText='width:62px;height:42px;border-radius:6px;background-color:'+(i>=3?'#182332':'white')
-   const lineColor=i>=3?'#40516a':'#6681a4'
+   sw.style.cssText='width:62px;height:42px;border-radius:6px;background-color:'+(i>=3?'#252525':'white')
+   const lineColor=i>=3?'#555555':'#6681a4'
    const line='linear-gradient('+lineColor+' 1px,transparent 1px)'
-   if(i===-1)sw.style.background='linear-gradient(135deg,white 50%,#182332 50%)'
+   if(i===-1)sw.style.background='linear-gradient(135deg,white 50%,#252525 50%)'
    if(i>0&&i%3)sw.style.backgroundImage=line+(i%3===2?',linear-gradient(90deg,'+lineColor+' 1px,transparent 1px)':'')
    sw.style.backgroundSize='10px 10px'
   })

@@ -8,6 +8,7 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 const host=spawn(process.argv[2]||'dotnet',process.argv[2]?['--test-server']:['bin/Debug/net10.0/FreeBoard.dll','--test-server'],{windowsHide:true,stdio:['ignore','pipe','inherit']})
 let edge,server
+let windowReports=0
 const timeout=setTimeout(()=>{console.error('Test timed out');edge?.kill();host.kill();process.exit(1)},55000)
 try{
  const url=String((await once(host.stdout,'data'))[0]).trim()
@@ -27,6 +28,7 @@ try{
   if(u==='board'){res.setHeader('Content-Type','text/html');res.end(html);return}
   if(u==='fixture'){res.end(fixture());return}
   if(u==='pdf'){res.end(JSON.stringify(sheets));return}
+  if(u.startsWith('session/')&&req.method==='POST')windowReports++
   const response=await fetch(url+u,{method:req.method,headers:{'X-Board':'1'},body:req.method==='POST'?req:undefined,duplex:'half'})
   res.writeHead(response.status,{'Content-Type':response.headers.get('content-type')||'text/plain'})
   res.end(await response.text())
@@ -38,6 +40,7 @@ try{
  await once(edge,'close')
  console.log(output.match(/<title>(.*?)<\/title>/s)?.[1]||err.slice(-800))
  assert.ok(output.includes('WORKFLOWS PASSED'))
+ assert.ok(windowReports>0,'the app window registered with the desktop host')
  const restored=await (await fetch(url+'restore')).json()
  assert.equal(restored.pages[0].marks.length,4)
  assert.equal(restored.pages[0].background,5)

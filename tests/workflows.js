@@ -63,8 +63,10 @@ try{
  check(confirmations===1,'slide delete confirmation')
  const theme=get('view').querySelector('[title^="Switch to"]')
  const original=document.documentElement.dataset.theme
+ check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text')
  theme.click()
  check(document.documentElement.dataset.theme!==original,'appearance toggle')
+ check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text after theme toggle')
  check(getComputedStyle(get('view'),'::before').backdropFilter.includes('blur'),'glass surface')
  check(pixel(150,110)[3]&&pixel(150,110)[0]===(original==='dark'?24:255),'automatic ink stays visible')
  theme.click()
