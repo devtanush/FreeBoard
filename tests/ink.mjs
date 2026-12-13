@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {world,zoom,weight,sample,ink} from '../web/ink.js'
+import {world,zoom,weight,sample,ink,stabilizedPoint} from '../web/ink.js'
 let v={x:23,y:9000,z:1}
 for(let i=0;i<500;i++){
  const a=world(v,123,345)
@@ -11,6 +11,11 @@ for(const pointerType of ['mouse','touch','pen']){
  assert.equal(p[2],pointerType==='pen'?.278:.5)
  assert.equal(p[3],-6)
 }
+assert.equal(stabilizedPoint([.1,.1,.7],[0,0],1),null)
+const smoothed=stabilizedPoint([1,0,.7,0,0],[0,0],1)
+assert.ok(smoothed[0]>0&&smoothed[0]<1)
+assert.equal(smoothed[2],.7)
+assert.deepEqual(stabilizedPoint([50,0,.7,0,0],[0,0],1),[48.55,0,.7,0,0])
 assert.ok(weight(.1,1)<weight(.8,1))
 assert.equal(weight(.1,0),weight(.8,0))
 let segments=[]

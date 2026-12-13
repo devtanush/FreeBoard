@@ -11,7 +11,7 @@ Use Ctrl S to keep a named .freeboard file. Recovery tracks one active lesson in
 ## Architecture and latest milestone
 The empty workspace had .NET 10 and Edge available. The Windows host supplies embedded ES modules over a random loopback URL. No external services or npm dependencies. Canvas layers separate paper, visible vector marks and incremental pressure ink. Coordinates are stored in world space. Shared command history retains 500 operations. Windows.Data.Pdf renders pages to PNG with editable ink above them.
 
-The current build adds infinite scrolling to every slide, lasso selection, glass styling and true quadratic ink curves. Version 1 lessons keep the original infinite canvas as slide 1, preserving its ink and position. There are 44 geometry choices, six explicit paper styles and an automatic paper style.
+The current build adds infinite scrolling to every slide, lasso selection, glass styling and true quadratic ink curves. Version 1 lessons keep the original infinite canvas as slide 1, preserving its ink and position. There are 44 geometry choices, six explicit paper styles and an automatic paper style. The Slides menu renders previews of ink, shapes and PDF pages. Ruled and grid spacing can be set per slide from 12 to 120 px. New pen input filters subpixel movement before drawing pressure-sensitive curves.
 
 ## Development tests
 Run from the project directory with the .NET 10 SDK and Node 24.

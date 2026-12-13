@@ -1,7 +1,8 @@
-import {el,draw} from './render.js'
+import {el,draw,drawThumbnail} from './render.js'
+import {defaultSpacing,minSpacing,maxSpacing} from './model.js'
 import {groups} from './geometry.js'
 import {icon} from './icons.js'
-export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,docs,history,appearanceChanged,hasSelection,busy}){
+export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history,appearanceChanged,hasSelection,busy}){
  const pop=el('popup')
  const root=document.documentElement
  const themePref=document.cookie.split('; ').find(c=>c.startsWith('freeboardAppearance='))?.split('=')[1]
@@ -16,10 +17,20 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,d
   b.onclick=()=>{if(!busy())fn(b)}
   return b
  }
- function hide(){const open=!pop.hidden;pop.hidden=true;return open}
- function show(b,high=false){
-  pop.replaceChildren();pop.hidden=false;pop.classList.toggle('high',high)
-  pop.style.left=Math.max(6,Math.min(innerWidth-pop.offsetWidth-8,b.getBoundingClientRect().left-110))+'px'
+ let previews
+ function hide(){
+  const open=!pop.hidden
+  previews?.disconnect();previews=null
+  pop.hidden=true
+  return open
+ }
+ function show(b,high=false,isSlidePicker=false){
+  hide()
+  pop.replaceChildren();pop.classList.toggle('high',high)
+  pop.classList.toggle('slide-picker',isSlidePicker);pop.hidden=false
+  const anchor=b.getBoundingClientRect()
+  const left=anchor.left+anchor.width/2-pop.offsetWidth/2
+  pop.style.left=Math.round(Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,left)))+'px'
  }
  const title=t=>make(pop,'h3','',t),row=()=>make(pop,'div','row')
  function range(label,k,min,max,step,fn=()=>{}){
@@ -79,11 +90,13 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,d
  make(tool,'i')
  button(tool,'Paper',b=>{
   show(b);title('Page background');const grid=make(pop,'div','grid')
+  const doc=docRef(),page=doc.pages[doc.index]
+  const tiles=[]
   ;['Auto','White','Ruled','Grid','Night','Night ruled','Night grid'].forEach((n,index)=>{
    const i=index-1
-   const a=button(grid,n,()=>setPaper(i))
+   const a=button(grid,n,()=>{setPaper(i);updatePaperOptions()})
+   tiles.push(a)
    const sw=make(a,'div')
-   a.classList.toggle('active',docRef().pages[docRef().index].background===i)
    sw.style.cssText='width:62px;height:42px;border-radius:6px;background-color:'+(i>=3?'#182332':'white')
    const lineColor=i>=3?'#40516a':'#6681a4'
    const line='linear-gradient('+lineColor+' 1px,transparent 1px)'
@@ -91,6 +104,29 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,d
    if(i>0&&i%3)sw.style.backgroundImage=line+(i%3===2?',linear-gradient(90deg,'+lineColor+' 1px,transparent 1px)':'')
    sw.style.backgroundSize='10px 10px'
   })
+  const spacing=make(pop,'div','paper-spacing')
+  const label=make(spacing,'label','spacing-label','Line spacing')
+  const value=make(label,'output')
+  const slider=make(label,'input')
+  slider.type='range';slider.min=minSpacing;slider.max=maxSpacing
+  slider.setAttribute('aria-label','Line spacing')
+  let previous=page.spacing??defaultSpacing
+  slider.value=previous
+  const showValue=()=>value.value=slider.value+' px'
+  slider.oninput=()=>{showValue();setSpacing(slider.valueAsNumber)}
+  slider.onchange=()=>{
+   setSpacing(slider.valueAsNumber,previous)
+   previous=slider.valueAsNumber
+  }
+  function updatePaperOptions(){
+   tiles.forEach((tile,index)=>{
+    const active=index-1===page.background
+    tile.classList.toggle('active',active)
+    tile.setAttribute('aria-pressed',active)
+   })
+   spacing.hidden=page.background<0||page.background%3===0
+  }
+  showValue();updatePaperOptions()
  },'paper')
  for(const [k,label] of [['undo','Undo'],['redo','Redo'],['clear','Clear']])button(tool,label,()=>edit(k),k,label+({undo:' · Ctrl Z',redo:' · Ctrl Shift Z',clear:' this page'})[k]).id=k
  const removeSelection=button(tool,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
@@ -111,20 +147,40 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,d
  button(navigation,'Latest',()=>navigate('last'),'last','Go to the latest mark')
  const prev=button(pages,'Back',()=>go(docRef().index-1),'prev')
  const list=button(pages,'',b=>{
-  show(b);const d=docRef()
+  show(b,false,true);const d=docRef()
   title('Slides')
   const r=row()
   button(r,'Move left',()=>slide('left')).disabled=d.index===0
   button(r,'Move right',()=>slide('right')).disabled=d.index===d.pages.length-1
   button(r,'Delete',()=>slide('delete')).disabled=d.pages.length===1
-  const grid=make(pop,'div','grid')
-  d.pages.forEach((p,i)=>{button(grid,(p.pdf?'PDF ':'Slide ')+(i+1),()=>go(i)).classList.toggle('active',i===d.index)})
+  const grid=make(pop,'div','slide-grid')
+  previews=new IntersectionObserver(entries=>{
+   for(const {isIntersecting,target} of entries){
+    if(!isIntersecting||!target.isConnected||pop.hidden)continue
+    previews?.unobserve(target)
+    drawThumbnail(target,d.pages[Number(target.dataset.index)])
+   }
+  },{root:pop,rootMargin:'100px'})
+  d.pages.forEach((page,i)=>{
+   const label=(page.pdf?'PDF slide ':'Slide ')+(i+1)
+   const tile=button(grid,'',()=>go(i),'',label)
+   tile.className='slide-tile'
+   if(i===d.index)tile.setAttribute('aria-current','page')
+   const canvas=make(tile,'canvas')
+   canvas.width=360;canvas.height=216;canvas.dataset.index=i
+   canvas.setAttribute('aria-hidden','true')
+   make(tile,'span','slide-number',String(i+1))
+   if(Math.abs(i-d.index)<4)drawThumbnail(canvas,page)
+   else previews.observe(canvas)
+  })
+  grid.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
  },'list','Slide list and order')
  const next=button(pages,'Next',()=>go(docRef().index+1),'next')
  button(pages,'New',()=>slide('add'),'add','Insert slide')
  const menu=el('menu');menu.innerHTML=icon('menu')
  menu.onclick=()=>{
-  if(busy()||hide())return
+  if(busy())return
+  if(!pop.hidden&&pop.classList.contains('high')){hide();return}
   show(menu,true);title('FreeBoard')
   const stack=make(pop,'div','stack')
   for(const [name,key,fn] of [['New lesson','Ctrl N',docs.newDoc],['Open lesson','Ctrl O',docs.open],['Save','Ctrl S',()=>docs.save(false)],['Save as','Ctrl Shift S',()=>docs.save(true)],['Import PDF','',docs.pdf],['Print slide / Save PDF','',docs.print]]){
@@ -136,8 +192,9 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,d
  function update(){
   const d=docRef(),i=d.index
   for(const k of ['pen','select','lasso','hand','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
-  el('pen').style.setProperty('--ink',s.color)
-  el('live').dataset.tool=s.tool
+  const cursor=el('live'),penButton=el('pen')
+  if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
+  if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
   removeSelection.hidden=!hasSelection()
   const dark=root.dataset.theme==='dark'
   const hint=dark?'Switch to light appearance':'Switch to dark appearance'
@@ -145,7 +202,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,d
    theme.innerHTML=icon(dark?'sun':'moon')
    theme.title=hint;theme.setAttribute('aria-label',hint)
   }
-  const zoom=el('zoom'),percentage=Math.round(d.pages[i].view.z*1000)/10+'%'
+  const zoom=el('zoom'),percentage=Math.round(d.pages[i].view.z*100)+'%'
   if(zoom.textContent!==percentage)zoom.textContent=percentage
   el('undo').disabled=!history().past.length;el('redo').disabled=!history().future.length
   prev.disabled=i===0;next.disabled=i>=d.pages.length-1

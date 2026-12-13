@@ -1,7 +1,7 @@
 import {fresh,History,page} from './model.js'
 import {lassoSelection} from './lasso.js'
 import {bounds,constrain} from './geometry.js'
-import {sample,world,zoom,ink} from './ink.js'
+import {sample,world,zoom,ink,stabilizedPoint} from './ink.js'
 import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
@@ -50,7 +50,7 @@ function pages(next,i){
 }
 function slide(action){
  const i=doc.index,list=[...doc.pages]
- if(action==='add'){list.splice(i+1,0,page(p().background));pages(list,i+1)}
+ if(action==='add'){list.splice(i+1,0,page(p().background,p().spacing));pages(list,i+1)}
  if(action==='delete'&&list.length>1&&confirm('Delete this slide, including its paper?')){
   list.splice(i,1);pages(list,Math.min(i,list.length-1))
  }
@@ -64,7 +64,14 @@ function setPaper(n){
  if(old===n)return
  history.run(()=>a.background=n,()=>a.background=old)
  syncDefaultInk()
- ui.hide();changed()
+ changed()
+}
+function setSpacing(value,commitFrom){
+ const a=p()
+ if(commitFrom!==undefined&&value!==commitFrom){
+  history.run(()=>a.spacing=value,()=>a.spacing=commitFrom)
+ }else a.spacing=value
+ changed()
 }
 function edit(k){
  if(drag)return
@@ -127,7 +134,7 @@ const docs=documents(docRef,(d)=>{
  }
  pages(doc.pages.concat(imported),doc.pages.length)
 },notice)
-const ui=toolbar({docRef,prefs,choose,edit,navigate,slide,go,setPaper,docs,history:()=>history,
+const ui=toolbar({docRef,prefs,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history:()=>history,
  appearanceChanged:()=>{syncDefaultInk();render()},hasSelection:()=>Boolean(selected||selection.size),busy:()=>!!drag})
 syncDefaultInk()
 function mark(kind,points){
@@ -203,7 +210,8 @@ function move(e){
    const q=sample(v(),s),l=pts.at(-1)
    if(q[0]===l[0]&&q[1]===l[1])continue
    if(!s.pressure&&s.pointerType==='pen')q[2]=l[2]
-   pts.push(q)
+   const position=e.type==='pointerup'?q:stabilizedPoint(q,l,v().z)
+   if(position)pts.push(position)
   }
   if(!d.cursor&&pts.length>1)layer(overlay,v())
   d.cursor=ink(overlay,d.mark,d.cursor,false)
@@ -270,7 +278,7 @@ live.onwheel=e=>{
  request();docs.dirty()
 }
 window.onkeydown=e=>{
- if(drag||document.body.inert||e.target.matches('input,textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
+ if(drag||document.body.inert||e.target.matches('input:not([type=range]),textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
  {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),l:()=>choose('lasso'),h:()=>choose('hand')}

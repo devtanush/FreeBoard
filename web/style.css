@@ -3,7 +3,7 @@
  --text:#172235;
  --secondary:#46536a;
  --accent:#075bc5;
- --surface:linear-gradient(150deg,#ffffffee,#f3f6fbc7);
+ --surface:linear-gradient(150deg,#fffffff5,#f3f6fbe0);
  --edge:#ffffffed;
  --divider:#677c992c;
  --tile:#6981a314;
@@ -17,7 +17,7 @@
  --text:#edf3ff;
  --secondary:#bcc9db;
  --accent:#8cc1ff;
- --surface:linear-gradient(150deg,#263246f0,#172131d4);
+ --surface:linear-gradient(150deg,#263246f5,#172131e8);
  --edge:#f2f7ff30;
  --divider:#dbe6ff28;
  --tile:#c2d7fa12;
@@ -34,9 +34,14 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 #live[data-tool="hand"]{cursor:grab}
 #live[data-tool="select"]{cursor:default}
 .bar,section,#toast{
- background:var(--surface);border:1px solid var(--edge);border-radius:21px;
- box-shadow:var(--shadow);backdrop-filter:blur(20px) saturate(155%);padding:5px
+ border:1px solid var(--edge);border-radius:21px;
+ box-shadow:var(--shadow);padding:5px;isolation:isolate
 }
+.bar::before,#toast::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+ background:var(--surface);backdrop-filter:blur(18px) saturate(150%);
+}
+section{background:var(--surface);backdrop-filter:blur(18px) saturate(150%)}
 .bar,footer,.row{display:flex;align-items:center;gap:4px}
 header,#view,#navigation,footer,section,#toast{position:fixed}
 header{left:16px;top:14px}
@@ -79,6 +84,16 @@ input[type=color]{width:36px;height:34px;border:0;background:none}
 .grid button{flex-direction:column;font-size:12px;background-color:var(--tile)}
 .grid button:hover,.grid button.active{background-color:var(--active)}
 .grid canvas{position:static;width:54px;height:38px;pointer-events:none}
+section.slide-picker{width:min(500px,calc(100vw - 16px))}
+.slide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.slide-tile{display:block;position:relative;padding:3px;min-width:0;background:var(--tile);border:1px solid var(--divider)}
+.slide-tile[aria-current]{border-color:var(--accent);outline:1px solid var(--accent)}
+.slide-tile canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:5/3;border-radius:11px;pointer-events:none;background:var(--tile)}
+.slide-number{position:absolute;inset:auto 8px 8px auto;padding:1px 7px;border-radius:8px;background:var(--surface);border:1px solid var(--divider);font-size:11px;font-variant-numeric:tabular-nums}
+.paper-spacing{border-top:1px solid var(--divider);padding:12px 3px 0}
+.spacing-label{display:grid;grid-template-columns:1fr auto;gap:8px;font-weight:600}
+.spacing-label output{color:var(--secondary);font-variant-numeric:tabular-nums}
+.spacing-label input{grid-column:1/-1;margin:0}
 #toast{left:0;right:0;margin-inline:auto;width:max-content;max-width:90vw;bottom:110px;padding:12px 20px;pointer-events:none;z-index:3}
 @media(max-width:1020px){
  #tools button,#navigation button,#pages button{min-width:36px;font-size:0;gap:0;min-height:36px}

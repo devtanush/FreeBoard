@@ -8,6 +8,16 @@ export function zoom(v,x,y,z){
 export function sample(v,e){
  return [...world(v,e.clientX,e.clientY),e.pointerType==='pen' && e.pressure>0?e.pressure:.5,e.tiltX||0,e.tiltY||0]
 }
+// Dampen tiny shifts in screen space so the filter feels the same at any
+// zoom. Cap the correction to preserve intended corners and fast movements.
+export function stabilizedPoint(point,previous,zoom){
+ const distance=Math.hypot(point[0]-previous[0],point[1]-previous[1])*zoom
+ if(distance<.55)return null
+ const correction=Math.min(.52*distance,1.45)
+ const fraction=correction/distance
+ return [point[0]+(previous[0]-point[0])*fraction,
+         point[1]+(previous[1]-point[1])*fraction,...point.slice(2)]
+}
 export const weight=(p,c)=>c ? .15+1.6*Math.pow(p,c):1
 // Midpoint quadratics share position and tangent. Smooth the pressure independently.
 // Render only newly resolved segments into the transparent live layer.

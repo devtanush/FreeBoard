@@ -1,3 +1,4 @@
+import {defaultSpacing} from './model.js'
 import {ink} from './ink.js'
 import {bounds,paths} from './geometry.js'
 export const el=id=>document.getElementById(id)
@@ -44,17 +45,14 @@ export function inkForPage(mark,p){
  const color=paperStyle(p)>=3&&!p.pdf?'#ffffff':'#182334'
  return mark.color===color?mark:{...mark,color}
 }
-export function paint(p,skip){
- const v=p.view,{x,y,z}=v,W=innerWidth/z,H=innerHeight/z,c=paper
- layer(c,v);layer(base,v);layer(overlay,v)
+function drawPaper(c,p,x,y,W,H,scale){
  const style=paperStyle(p)
  c.fillStyle=style>=3?'#182332':'#ffffff';c.fillRect(x,y,W,H)
  if(style%3){
-  let step=36
-  while(step*z<10)step*=5
-  const d=devicePixelRatio
-  const snap=(value,origin)=>origin+(Math.floor((value-origin)*z*d)+.5)/(z*d)
-  c.strokeStyle=style>=3?'#40516a':'#6681a4';c.lineWidth=1/(z*d);c.beginPath()
+  let step=p.spacing??defaultSpacing
+  while(step*scale<5)step*=2
+  const snap=(value,origin)=>origin+(Math.floor((value-origin)*scale)+.5)/scale
+  c.strokeStyle=style>=3?'#40516a':'#6681a4';c.lineWidth=1/scale;c.beginPath()
   for(let i=Math.floor(y/step)*step;i<y+H;i+=step){
    const line=snap(i,y)
    c.moveTo(x,line);c.lineTo(x+W,line)
@@ -65,6 +63,11 @@ export function paint(p,skip){
   }
   c.stroke()
  }
+}
+export function paint(p,skip){
+ const v=p.view,{x,y,z}=v,W=innerWidth/z,H=innerHeight/z,c=paper
+ layer(c,v);layer(base,v);layer(overlay,v)
+ drawPaper(c,p,x,y,W,H,z*devicePixelRatio)
  if(p.pdf){
   if(source!==p.pdf){source=p.pdf;image=new Image();image.onload=()=>refresh();image.src=source}
   if(image.naturalWidth)c.drawImage(image,0,0,image.naturalWidth/2,image.naturalHeight/2)
@@ -75,3 +78,37 @@ export function paint(p,skip){
  }
 }
 export function onImage(fn){refresh=fn}
+
+export function drawThumbnail(canvas,page){
+ const context=canvas.getContext('2d')
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+ function include(x,y,X,Y){
+  left=Math.min(left,x);top=Math.min(top,y)
+  right=Math.max(right,X);bottom=Math.max(bottom,Y)
+ }
+ if(page.pdf)include(0,0,...page.size)
+ for(const mark of page.marks){
+  const [x,y,X,Y]=bounds(mark),pad=mark.width/2+6
+  include(x-pad,y-pad,X+pad,Y+pad)
+ }
+ if(left===Infinity)include(0,0,0,0)
+
+ const width=canvas.width,height=canvas.height
+ const margin=16
+ const scale=Math.min(width/340,
+  (width-margin*2)/Math.max(1,right-left),
+  (height-margin*2)/Math.max(1,bottom-top))
+ const x=(left+right-width/scale)/2,y=(top+bottom-height/scale)/2
+ function paintPreview(pdf){
+  context.setTransform(scale,0,0,scale,-x*scale,-y*scale)
+  drawPaper(context,page,x,y,width/scale,height/scale,scale)
+  if(pdf)context.drawImage(pdf,0,0,...page.size)
+  for(const mark of page.marks)draw(context,inkForPage(mark,page))
+ }
+ paintPreview()
+ if(page.pdf){
+  const cover=new Image()
+  cover.src=page.pdf
+  cover.decode().then(()=>{if(canvas.isConnected)paintPreview(cover)}).catch(()=>{})
+ }
+}
