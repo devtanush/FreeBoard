@@ -1,14 +1,30 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FreeBoard</title><link rel="icon" type="image/png" href="freeboard-icon.png"><link rel="stylesheet" href="style.css"></head>
+<title>FreeBoard</title><link rel="icon" type="image/png" href="freeboard-icon.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"></head>
 <body><canvas id="paper"></canvas><canvas id="marks"></canvas><canvas id="live" aria-label="Writing surface"></canvas>
-<header class="bar"><button id="menu" title="Lesson menu"></button><input id="name" aria-label="Lesson title" maxlength="80" title="Rename lesson"><span id="status" title="Recovery status"></span></header>
-<div id="view" class="bar"></div>
+<header id="workspace-header">
+ <div id="header-left">
+  <div id="window-controls" hidden>
+   <button data-window="close" aria-label="Close window"><span>×</span></button>
+   <button data-window="minimize" aria-label="Minimize window"><span>−</span></button>
+   <button data-window="maximize" aria-label="Maximize or restore window"><span>+</span></button>
+  </div>
+  <div id="left-actions"></div>
+  <button id="document-status" title="Lesson options"><span id="status" title="Recovery status"></span><span id="status-title">Untitled lesson</span><span aria-hidden="true">⌄</span></button>
+ </div>
+ <div id="document-header"><span id="file-symbol" aria-hidden="true"></span><input id="name" aria-label="Lesson title" maxlength="80" title="Rename lesson"><span id="brand-name">— FreeBoard</span><button id="document-options" aria-label="Document options">⌄</button></div>
+ <div id="view"></div>
+</header>
+<aside id="page-sidebar" aria-label="Page navigator" inert>
+ <label class="page-search"><span id="page-search-icon" aria-hidden="true"></span><input id="page-search" type="search" placeholder="Search pages…" aria-label="Search pages"></label>
+ <div id="sidebar-pages"></div>
+ <button id="sidebar-add">+ Add Page</button>
+</aside>
 <section id="popup" hidden></section>
 <footer aria-label="Board controls">
  <div class="bar" id="navigation"></div>
  <div class="bar" id="tools" role="group" aria-label="Drawing tools"></div>
- <div class="bar" id="pages"></div>
+ <div id="page-corner"><div class="bar" id="pages"></div><button id="new-page" class="bar">+ New</button></div>
 </footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="text-editor" aria-labelledby="text-editor-title">

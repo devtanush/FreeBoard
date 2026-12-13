@@ -80,6 +80,13 @@ export const weight=(p,c)=>c ? .15+1.6*Math.pow(p,c):1
 // Render only newly resolved segments into the transparent live layer.
 export function ink(ctx,m,start=0,finish=true){
  const a=m.points,n=a.length
+ if(m.highlighter){
+  ctx.save();ctx.globalAlpha=.29;ctx.fillStyle=ctx.strokeStyle=m.color
+  ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=m.width;ctx.beginPath()
+  if(n===1){ctx.arc(a[0][0],a[0][1],m.width/2,0,Math.PI*2);ctx.fill()}
+  else{ctx.moveTo(...a[0].slice(0,2));for(let i=1;i<n-1;i++)ctx.quadraticCurveTo(a[i][0],a[i][1],(a[i][0]+a[i+1][0])/2,(a[i][1]+a[i+1][1])/2);ctx.lineTo(...a[n-1].slice(0,2));ctx.stroke()}
+  ctx.restore();return 0
+ }
  ctx.strokeStyle=ctx.fillStyle=m.color
  ctx.lineCap=ctx.lineJoin='round'
  if(n===1 && finish){

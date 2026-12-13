@@ -2,11 +2,12 @@ import {el,draw,drawThumbnail,fadeBoardAppearance} from './render.js'
 import {defaultSpacing,minSpacing,maxSpacing} from './model.js'
 import {groups} from './geometry.js'
 import {icon} from './icons.js'
+import {setupWorkspace} from './workspace.js'
 export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history,appearanceChanged,hasSelection,busy}){
  const pop=el('popup')
  const root=document.documentElement
  const themePref=document.cookie.split('; ').find(c=>c.startsWith('freeboardAppearance='))?.split('=')[1]
- root.dataset.theme=(['light','dark'].includes(themePref)?themePref:null)||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')
+ root.dataset.theme=(['light','dark'].includes(themePref)?themePref:null)||'dark'
  function make(parent,tag,cls='',text=''){
   const a=document.createElement(tag);a.className=cls;a.textContent=text;parent.append(a);return a
  }
@@ -17,7 +18,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   b.onclick=()=>{if(!busy())fn(b)}
   return b
  }
- let previews,closeTimer,reverseSlideClose=false
+ let previews,closeTimer,reverseSlideClose=false,popupAnchor
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
  function isSlidePickerOpen(){
   return !pop.hidden&&pop.classList.contains('slide-picker')&&!pop.inert
@@ -27,6 +28,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   reverseSlideClose=false
   previews?.disconnect();previews=null
   pop.hidden=true
+  popupAnchor=null
   pop.inert=false
   pop.classList.remove('slide-picker-away')
   list.setAttribute('aria-expanded','false')
@@ -50,6 +52,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   pop.classList.toggle('slide-picker',isSlidePicker)
   pop.classList.toggle('slide-picker-away',isSlidePicker&&!reducedMotion.matches)
   pop.hidden=false
+  popupAnchor=b
   const anchor=b.getBoundingClientRect()
   const left=anchor.left+anchor.width/2-pop.offsetWidth/2
   const panelLeft=Math.round(Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,left)))
@@ -108,18 +111,19 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   }
  }
  const tool=el('tools'),view=el('view'),pages=el('pages')
- for(const [k,t,hint] of [['select','Select','V · Move objects. Drag the right handle to wrap text.'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
+ for(const [k,t,hint] of [['select','Select','V · Move objects. Drag the right handle to wrap text.'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['marker','Marker','M · Highlighter'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
   const a=button(tool,t,b=>{
    const same=s.tool===k;const was=hide();choose(k)
    if(same&&was)return
-   if(k==='pen'&&same)pen(b)
+   if((k==='pen'||k==='marker')&&same)pen(b)
    if(k==='erase'&&same){show(b);range('Radius (px)','radius',3,90,1);check('Also erase geometry','objects')}
    if(k==='shapes')shapes(b)
   },k,hint);a.id=k
  }
  make(tool,'i')
- button(tool,'Paper',b=>{
-  show(b);title('Page background');const grid=make(pop,'div','grid')
+ function paperOptions(b,high=false){
+  if(!pop.hidden&&popupAnchor===b){hide();return}
+  show(b,high);title('Page background');const grid=make(pop,'div','grid')
   const doc=docRef(),page=doc.pages[doc.index]
   const tiles=[]
   ;['Auto','White','Ruled','Grid','Night','Night ruled','Night grid'].forEach((n,index)=>{
@@ -157,12 +161,20 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    spacing.hidden=page.background<0||page.background%3===0
   }
   showValue();updatePaperOptions()
- },'paper')
+ }
+ button(tool,'Paper',b=>paperOptions(b),'paper')
  for(const [k,label] of [['undo','Undo'],['redo','Redo'],['clear','Clear']])button(tool,label,()=>edit(k),k,label+({undo:' · Ctrl Z',redo:' · Ctrl Shift Z',clear:' this page'})[k]).id=k
+ const wells=make(tool,'div','quick-colors')
+ for(const [name,color] of [['White','#ffffff'],['Red','#ff453a'],['Yellow','#ffd60a'],['Green','#30d158'],['Blue','#0a84ff']]){
+  const well=button(wells,'',()=>{s.automaticInk=false;s.color=color;update()},'',name+' ink')
+  well.style.setProperty('--swatch',color)
+ }
+ button(tool,'',b=>{show(b);range('Stroke width','width',.5,30,.5)},'width','Stroke width')
  const removeSelection=button(tool,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
  removeSelection.hidden=true
+ const zoomGroup=make(view,'div','zoom-group')
  for(const [key,action,tip] of [['minus',.8,'Zoom out'],['reset','reset','Reset to 100%'],['add',1.25,'Zoom in'],['fit','fit','Fit content']]){
-  const a=button(view,'',()=>navigate(action),key,tip)
+  const a=button(key==='fit'?view:zoomGroup,'',()=>navigate(action),key,tip)
   if(key==='reset')a.id='zoom'
  }
  button(view,'',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),'full','Toggle fullscreen')
@@ -274,12 +286,12 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  list.setAttribute('aria-controls',pop.id)
  list.setAttribute('aria-expanded','false')
  const next=button(pages,'Next',()=>go(docRef().index+1),'next')
- button(pages,'New',()=>slide('add'),'add','Insert slide')
- const menu=el('menu');menu.innerHTML=icon('menu')
- menu.onclick=()=>{
+ el('new-page').onclick=()=>{if(!busy())slide('add')}
+ const menu=button(view,'',()=>{},'more','Lesson menu');menu.id='menu'
+ function openMenu(anchor){
   if(busy())return
-  if(!pop.hidden&&pop.classList.contains('high')){hide();return}
-  show(menu,true)
+  if(!pop.hidden&&popupAnchor===anchor){hide();return}
+  show(anchor,true)
   const heading=make(pop,'div','menu-title')
   const brand=make(heading,'img')
   brand.src='freeboard-icon.png';brand.alt=''
@@ -310,9 +322,12 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    make(binding,'kbd','',shortcut)
   }
  }
+ menu.onclick=()=>openMenu(menu)
+ const workspace=setupWorkspace({docRef,busy,go,slide,button,navigate,openMenu,view,docs,paperOptions})
  function update(){
   const d=docRef(),i=d.index
-  for(const k of ['pen','select','lasso','hand','text','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
+  workspace.update()
+  for(const k of ['pen','marker','select','lasso','hand','text','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
   const cursor=el('live'),penButton=el('pen')
   if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
@@ -327,7 +342,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   if(zoom.textContent!==percentage)zoom.textContent=percentage
   el('undo').disabled=!history().past.length;el('redo').disabled=!history().future.length
   prev.disabled=i===0;next.disabled=i>=d.pages.length-1
-  const count=(i+1)+' / '+d.pages.length
+  const count=(i+1)+' of '+d.pages.length
   if(list.textContent!==count)list.innerHTML=icon('list')+count
  }
  return {update,hide,closeSlidePicker:()=>isSlidePickerOpen()&&hide()}

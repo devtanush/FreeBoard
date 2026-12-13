@@ -19,7 +19,7 @@ async function checkLayout(width){
  const tools=doc.getElementById('tools'),box=tools.getBoundingClientRect()
  const style=view.getComputedStyle(tools)
  check(style.position==='relative',width+': toolbar anchors its own glass layer')
- for(const id of ['tools','view','navigation','pages']){
+ for(const id of ['tools','workspace-header','navigation','pages']){
   const material=view.getComputedStyle(doc.getElementById(id))
   check(material.backdropFilter.includes('blur('),width+': '+id+' blurs the board directly')
   check(material.backgroundImage.includes('rgba('),width+': '+id+' lets the board show through')
