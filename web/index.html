@@ -4,8 +4,11 @@
 <body><canvas id="paper"></canvas><canvas id="marks"></canvas><canvas id="live" aria-label="Writing surface"></canvas>
 <header class="bar"><button id="menu" title="Lesson menu"></button><input id="name" aria-label="Lesson title" maxlength="80" title="Rename lesson"><span id="status" title="Recovery status"></span></header>
 <div id="view" class="bar"></div>
-<div id="navigation" class="bar"></div>
 <section id="popup" hidden></section>
-<footer><div class="bar" id="tools"></div><div class="bar" id="pages"></div></footer>
+<footer aria-label="Board controls">
+ <div class="bar" id="navigation"></div>
+ <div class="bar" id="tools" role="group" aria-label="Drawing tools"></div>
+ <div class="bar" id="pages"></div>
+</footer>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script></body></html>

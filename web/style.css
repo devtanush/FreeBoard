@@ -1,4 +1,20 @@
+@font-face{
+ font-family:'FreeBoard Inter';
+ src:local('Inter 18pt Regular'),local('Inter18pt-Regular'),local('Inter Regular');
+ font-weight:400;
+}
+@font-face{
+ font-family:'FreeBoard Inter';
+ src:local('Inter 18pt SemiBold'),local('Inter18pt-SemiBold'),local('Inter SemiBold');
+ font-weight:600;
+}
+@font-face{
+ font-family:'FreeBoard Inter';
+ src:local('Inter 18pt Bold'),local('Inter18pt-Bold'),local('Inter Bold');
+ font-weight:700;
+}
 :root {
+ --ui-font:'SF Pro Text','SF Pro','Inter Variable',Inter,'FreeBoard Inter',system-ui,sans-serif;
  color-scheme:light;
  --text:#172235;
  --secondary:#46536a;
@@ -27,7 +43,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;overflow:hidden;font:14px/1.35 system-ui,'Segoe UI',sans-serif;color:var(--text);user-select:none;text-rendering:optimizeLegibility}
+body{margin:0;overflow:hidden;font:14px/1.35 var(--ui-font);color:var(--text);user-select:none;text-rendering:optimizeLegibility}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 #live{cursor:crosshair}
 #live[data-tool="pen"]{cursor:var(--pen-cursor)}
@@ -42,17 +58,22 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
  background:var(--surface);backdrop-filter:blur(18px) saturate(150%);
 }
 section{background:var(--surface);backdrop-filter:blur(18px) saturate(150%)}
-.bar,footer,.row{display:flex;align-items:center;gap:4px}
-header,#view,#navigation,footer,section,#toast{position:fixed}
+.bar,.row{display:flex;align-items:center;gap:4px}
+.bar{position:relative;pointer-events:auto}
+.bar>button,.bar>input,.bar>span{position:relative;z-index:0}
+header.bar,#view,footer,section,#toast{position:fixed}
 header{left:16px;top:14px}
 #view{right:16px;top:14px}
-#navigation{left:16px;bottom:16px}
-#name{font:600 14px/1.4 system-ui,sans-serif;border:0;border-radius:8px;background:none;width:152px;padding:4px;color:inherit}
+#name{font:600 14px/1.4 var(--ui-font);border:0;border-radius:8px;background:none;width:152px;padding:4px;color:inherit}
 #zoom{min-width:57px;font-variant-numeric:tabular-nums}
 #status{width:8px;height:8px;border-radius:50%;background:#32ad88;margin:0 10px}
-footer{bottom:16px;left:158px;right:16px;justify-content:space-between;pointer-events:none;gap:12px}
-#tools{margin-inline:auto}
-.bar{pointer-events:auto}
+footer{
+ display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);
+ align-items:end;gap:8px;bottom:16px;left:16px;right:16px;pointer-events:none
+}
+#navigation{justify-self:start}
+#tools{justify-self:center;justify-content:center}
+#pages{justify-self:end}
 button{
  border:0;background:transparent;color:inherit;font:inherit;border-radius:15px;
  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:38px;
@@ -64,7 +85,7 @@ button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 svg{width:20px;height:20px;flex-shrink:0}
 #menu{background-color:var(--active);color:var(--accent)}
-#tools button,#navigation button,#pages button{flex-direction:column;min-width:50px;font-size:11px;line-height:15px;gap:4px;font-weight:600}
+#tools button,#navigation button,#pages button{flex:none;flex-direction:column;min-width:50px;font-size:11px;line-height:15px;gap:4px;font-weight:600}
 #tools svg{width:22px;height:22px}
 #tools i{height:30px;border-left:1px solid var(--divider);margin:0 4px}
 #pen{position:relative}
@@ -97,18 +118,17 @@ section.slide-picker{width:min(500px,calc(100vw - 16px))}
 #toast{left:0;right:0;margin-inline:auto;width:max-content;max-width:90vw;bottom:110px;padding:12px 20px;pointer-events:none;z-index:3}
 @media(max-width:1020px){
  #tools button,#navigation button,#pages button{min-width:36px;font-size:0;gap:0;min-height:36px}
- footer{left:106px;right:8px;gap:6px}
- #navigation{left:8px}
+ footer{left:8px;right:8px;gap:6px}
  #tools i{margin:0}
  #pages button[title="Slide list and order"]{min-width:42px;font-size:10px;line-height:12px}
  #pages button[title="Slide list and order"] svg{width:15px;height:15px}
 }
 @media(max-width:760px){
- footer{left:8px;flex-wrap:wrap;justify-content:flex-end;gap:6px}
- #navigation{bottom:64px;z-index:1}
- footer #pages{order:-1}
- #tools{width:100%;overflow:auto}
- section{bottom:132px;max-height:calc(100vh - 200px)}
+ footer{grid-template-columns:1fr 1fr}
+ #navigation{grid-area:1/1}
+ #pages{grid-area:1/2}
+ #tools{grid-area:2/1/3/3;width:max-content;max-width:calc(100vw - 28px);flex-wrap:wrap}
+ #tools i{display:none}
  #toast{bottom:130px}
  #name{width:90px}
  #view button{min-width:30px}

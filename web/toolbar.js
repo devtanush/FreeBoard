@@ -31,6 +31,9 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const anchor=b.getBoundingClientRect()
   const left=anchor.left+anchor.width/2-pop.offsetWidth/2
   pop.style.left=Math.round(Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,left)))+'px'
+  const clearance=Math.ceil(innerHeight-anchor.top+12)
+  pop.style.bottom=high?'auto':clearance+'px'
+  pop.style.maxHeight=(high?innerHeight-90:Math.max(92,innerHeight-clearance-68))+'px'
  }
  const title=t=>make(pop,'h3','',t),row=()=>make(pop,'div','row')
  function range(label,k,min,max,step,fn=()=>{}){

@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 const host=spawn(process.argv[2]||'dotnet',process.argv[2]?['--test-server']:['bin/Debug/net10.0/FreeBoard.dll','--test-server'],{windowsHide:true,stdio:['ignore','pipe','inherit']})
 let edge,server
-const timeout=setTimeout(()=>{console.error('Test timed out');edge?.kill();host.kill();process.exit(1)},45000)
+const timeout=setTimeout(()=>{console.error('Test timed out');edge?.kill();host.kill();process.exit(1)},55000)
 try{
  const url=String((await once(host.stdout,'data'))[0]).trim()
  const r=await fetch(url+'pdf',{method:'POST',headers:{'X-Board':'1'},body:fixture()})
@@ -21,7 +21,10 @@ try{
  server=createServer(async(req,res)=>{
   const u=req.url.slice(1)
   if(u===''){res.setHeader('Content-Type','text/html');res.end(html.replace('src="app.js"','src="test.js"'));return}
+  if(u==='layout'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Layout tests</title><script type="module" src="layout.js"></script>');return}
+  if(u==='layout.js'){res.setHeader('Content-Type','text/javascript');res.end(readFileSync('tests/layout.js'));return}
   if(u==='test.js'){res.setHeader('Content-Type','text/javascript');res.end(readFileSync('tests/workflows.js'));return}
+  if(u==='board'){res.setHeader('Content-Type','text/html');res.end(html);return}
   if(u==='fixture'){res.end(fixture());return}
   if(u==='pdf'){res.end(JSON.stringify(sheets));return}
   const response=await fetch(url+u,{method:req.method,headers:{'X-Board':'1'},body:req.method==='POST'?req:undefined,duplex:'half'})
@@ -39,4 +42,12 @@ try{
  assert.equal(restored.pages[0].marks.length,4)
  assert.equal(restored.pages[0].background,5)
  console.log('Recovery readback passed')
+ const layoutProfile=mkdtempSync(join(tmpdir(),'BoardLayout-'))
+ edge=spawn(join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),['--headless','--disable-gpu','--no-first-run','--user-data-dir='+layoutProfile,'--window-size=1280,850','--dump-dom','--virtual-time-budget=5000','http://127.0.0.1:'+server.address().port+'/layout'],{windowsHide:true})
+ let layoutOutput=''
+ edge.stdout.on('data',b=>layoutOutput+=b)
+ await once(edge,'close')
+ const title=layoutOutput.match(/<title>(.*?)<\/title>/s)?.[1]
+ console.log(title)
+ assert.ok(title?.includes('LAYOUT PASSED'))
 }finally{clearTimeout(timeout);server?.close();host.kill()}
