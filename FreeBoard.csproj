@@ -5,5 +5,5 @@
 <OutputType>WinExe</OutputType>
 <Nullable>enable</Nullable>
 </PropertyGroup>
-<ItemGroup><EmbeddedResource Include="web/*" /></ItemGroup>
+<ItemGroup><EmbeddedResource Include="web/*;convert.ps1" /></ItemGroup>
 </Project>

@@ -7,7 +7,8 @@ builder.Logging.ClearProviders();
 builder.WebHost.ConfigureKestrel(k=>k.Listen(IPAddress.Loopback,0));
 var app = builder.Build();
 var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FreeBoard");
+var testing=args.Contains("--test-server");
+var root = testing ? Directory.CreateTempSubdirectory("BoardTests").FullName : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FreeBoard");
 Directory.CreateDirectory(root);
 var backup = Path.Combine(root,"recovery.json");
 var gate = new SemaphoreSlim(1);
@@ -30,9 +31,10 @@ app.MapPost("/"+key+"/save",async (HttpRequest req)=>{
         return Results.Ok();
     } finally {gate.Release();}
 }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(512L*1024*1024));
-// PDF endpoint
+app.MapPost("/"+key+"/pdf",Pdf.Import).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(128L*1024*1024));
 await app.StartAsync();
 var url=app.Urls.Single()+"/"+key+"/";
+if(testing){Console.WriteLine(url);await app.WaitForShutdownAsync();return;}
 var edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
 var start=new ProcessStartInfo(edge){UseShellExecute=false};
 start.ArgumentList.Add("--user-data-dir="+Path.Combine(root,"Profile"));
