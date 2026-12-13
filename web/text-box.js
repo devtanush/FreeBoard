@@ -4,13 +4,14 @@ function setFont(context,size){
  context.font=size+'px '+family
  context.textBaseline='top'
 }
-export function textPlacement(x,y,text,size,wrapWidth){
+export function textPlacement(x,y,text,size,wrapWidth,fixedWidth=false){
  metrics??=document.createElement('canvas').getContext('2d')
  setFont(metrics,size)
  const lines=[]
  const widthOf=line=>metrics.measureText(line).width
  wrapWidth=Math.max(size*2,wrapWidth)
  for(const paragraph of text.split('\n')){
+  const start=lines.length
   let line=''
   for(const token of paragraph.split(/(\s+)/)){
    if(widthOf(line+token)<=wrapWidth){line+=token;continue}
@@ -22,11 +23,11 @@ export function textPlacement(x,y,text,size,wrapWidth){
     line+=character
    }
   }
-  lines.push(line)
+  if(line||lines.length===start)lines.push(line.trimEnd())
  }
- const width=lines.reduce((max,line)=>Math.max(max,widthOf(line)),size)
+ const width=fixedWidth?wrapWidth:lines.reduce((max,line)=>Math.max(max,widthOf(line)),size*2)
  const points=[[x,y],[x+width+size*.4,y+lines.length*size*1.25+size*.3]]
- return {points,lines,wrapWidth}
+ return {points,lines,wrapWidth:width}
 }
 export function drawText(context,mark){
  const [x,y]=mark.points[0], size=mark.size

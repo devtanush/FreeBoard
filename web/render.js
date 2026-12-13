@@ -46,12 +46,20 @@ export function hit(m,x,y,r){
  probe.lineWidth=m.width+2*r;probe.lineCap=probe.lineJoin='round'
  return paths(m).some(p=>probe.isPointInStroke(p,x,y))
 }
+export function resizeHandle(m,z){
+ const [,top,right,bottom]=bounds(m),padding=6/z
+ return [right+padding,m.kind==='Text'?(top+bottom)/2:bottom+padding]
+}
 export function handles(m,z,showResize=true){
  const [x,y,X,Y]=bounds(m),c=overlay,d=6/z
  c.lineWidth=1.5/z;c.strokeStyle='#1679ff';c.fillStyle='white'
  c.setLineDash([4/z,3/z]);c.strokeRect(x-d,y-d,X-x+2*d,Y-y+2*d);c.setLineDash([])
  if(!showResize)return
- c.beginPath();c.arc(X+d,Y+d,d,0,7);c.fill();c.stroke()
+ const [handleX,handleY]=resizeHandle(m,z)
+ c.beginPath()
+ if(m.kind==='Text')c.roundRect(handleX-3/z,handleY-8/z,6/z,16/z,3/z)
+ else c.arc(handleX,handleY,d,0,7)
+ c.fill();c.stroke()
 }
 export function paperStyle(p){
  return p.background===-1?(document.documentElement.dataset.theme==='dark'?3:0):p.background

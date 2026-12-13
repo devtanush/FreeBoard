@@ -140,6 +140,18 @@ try{
  get('text-form').requestSubmit()
  check(!get('text-editor').open&&get('select').classList.contains('active'),'multiline text box is placed')
  stroke(339,283,379,303)
+ const {textPlacement}=await import('./text-box.js')
+ const textLabel='Pasted text\nSecond line'
+ const textLayout=textPlacement(365,290,textLabel,24,Math.min(520,innerWidth*.72))
+ const [textRight,textBottom]=textLayout.points[1]
+ const textHandleY=(290+textBottom)/2
+ stroke(textRight+6,textHandleY,365+6+75,textHandleY+65)
+ const narrowText=textPlacement(365,290,textLabel,24,75-24*.4,true)
+ check(narrowText.lines.length>textLayout.lines.length,'narrower boxes gain wrapped lines')
+ const [,narrowBottom]=narrowText.points[1]
+ const narrowHandleY=(290+narrowBottom)/2
+ stroke(365+6+75,narrowHandleY,textRight+70,narrowHandleY)
+ click('undo')
  const textPaste=new DataTransfer()
  textPaste.setData('text/plain','Clipboard text')
  live.dispatchEvent(new ClipboardEvent('paste',{clipboardData:textPaste,bubbles:true,cancelable:true}))
@@ -182,14 +194,15 @@ try{
  const [[ix,iy],[iX,iY]]=screenshotMark.points
  check(Math.abs((iX-ix)/(iY-iy)-1.5)<.001,'screenshot preserves aspect ratio')
  const savedText=saved.pages[0].marks.find(m=>m.kind==='Text')
- check(savedText.text==='Pasted text\nSecond line'&&savedText.points[0][0]===365,'text retains line breaks and position')
+ check(savedText.text==='Pasted text\nSecond line'&&savedText.points[0][0]===365&&savedText.points[0][1]===290,'text retains line breaks and position')
+ check(savedText.size===24&&savedText.lines.length>2&&Math.abs(savedText.points[1][0]-440)<1,'text resize wraps without scaling glyphs')
  check(saved.pages[0].spacing===60,'spacing saved with the slide')
  check(saved.pages[1].pdf.length>300&&saved.pages[1].marks.length===1,'save PDF slide')
  click('clear');click('menu');find('Open lesson').click()
  await new Promise(r=>setTimeout(r,1200))
  const again=verify(await (await fetch('restore')).json())
  check(again.pages[0].marks.some(m=>m.kind==='Image'&&m.image.src===screenshotMark.image.src),'screenshot restored')
- check(again.pages[0].marks.some(m=>m.kind==='Text'&&m.text===savedText.text),'text box restored')
+ check(again.pages[0].marks.some(m=>m.kind==='Text'&&m.text===savedText.text&&m.wrapWidth===savedText.wrapWidth&&m.lines.length===savedText.lines.length),'wrapped text box restored')
  check(again.pages[0].spacing===60,'spacing restored with the lesson')
  check(again.pages[1].pdf===saved.pages[1].pdf&&again.pages[1].marks[0].points[1][2]>.7,'annotation reload')
  document.title='WORKFLOWS PASSED'

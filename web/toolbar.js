@@ -108,7 +108,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   }
  }
  const tool=el('tools'),view=el('view'),pages=el('pages')
- for(const [k,t,hint] of [['select','Select','V · Drag to move or drag the blue handle to resize'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
+ for(const [k,t,hint] of [['select','Select','V · Move objects. Drag the right handle to wrap text.'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
   const a=button(tool,t,b=>{
    const same=s.tool===k;const was=hide();choose(k)
    if(same&&was)return

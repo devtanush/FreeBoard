@@ -4,7 +4,7 @@ import {imageAsset,clipboardPicture} from './images.js'
 import {bindTextEditor,textPlacement} from './text-box.js'
 import {bounds,constrain} from './geometry.js'
 import {sample,world,zoom,ink,PenSamples,straightenInk} from './ink.js'
-import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
+import {live,overlay,base,paint,layer,handles,resizeHandle,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
 import {reportWindowLifetime} from './window-lifetime.js'
@@ -163,8 +163,8 @@ function openText(x,y,existing=null,initial=''){
  textEditor.open(existing?.text??initial,Math.max(1,Math.min(500,Math.round((existing?.size??24/v().z)*v().z))), (text,px)=>{
   const size=px/v().z
   const style=existing??mark('Text',[])
-  const wrap=existing?.wrapWidth??Math.min(520,innerWidth*.72)/v().z
-  const layout=textPlacement(x,y,text,size,wrap)
+  const wrap=existing?existing.points[1][0]-existing.points[0][0]-size*.4:Math.min(520,innerWidth*.72)/v().z
+  const layout=textPlacement(x,y,text,size,wrap,Boolean(existing))
   const box={kind:'Text',color:style.color,automaticInk:style.automaticInk,text,size,...layout}
   const index=existing?target.marks.indexOf(existing):target.marks.length
   history.splice(target.marks,index,existing?1:0,box)
@@ -249,8 +249,8 @@ live.onpointerdown=e=>{
  }else if(tool==='erase'){d.before=p().marks;erase(x,y)}
  else if(tool==='select'){
   if(selected){
-   const [,,X,Y]=bounds(selected)
-   d.resize=Math.hypot(x-X-6/v().z,y-Y-6/v().z)<17/v().z
+   const [handleX,handleY]=resizeHandle(selected,v().z)
+   d.resize=Math.hypot(x-handleX,y-handleY)<17/v().z
   }
   if(!d.resize)selected=p().marks.findLast(m=>hit(m,x,y,9/v().z))
   d.original=selected;d.mark=selected;render()
@@ -289,17 +289,20 @@ function move(e){
   else if(d.original){
    const m=d.original,[l,t,r,h]=bounds(m)
    const dx=x-d.a[0],dy=y-d.a[1]
-   const requested=[Math.max(l+1,r+dx),Math.max(t+1,h+dy)]
-   const width=r-l,height=h-t
-   const ratio=m.kind==='Image'||m.kind==='Text'?Math.max(1/Math.min(width,height),1+(width*dx+height*dy)/(width*width+height*height)):null
-   const [X,Y]=ratio===null?constrain(m.kind,[l,t],requested):[l+(r-l)*ratio,t+(h-t)*ratio]
-   const points=m.points.map(([u,w,...rest])=>d.resize?
-    [l+(u-l)*(X-l)/(r-l||1),t+(w-t)*(Y-t)/(h-t||1),...rest]:[u+dx,w+dy,...rest])
-   selected=d.mark={...m,points}
-   if(m.kind==='Text'&&d.resize){
-    d.mark.size=m.size*ratio
-    if(m.wrapWidth)d.mark.wrapWidth=m.wrapWidth*ratio
+   if(!d.resize){
+    d.mark={...m,points:m.points.map(([u,w,...rest])=>[u+dx,w+dy,...rest])}
+   }else if(m.kind==='Text'){
+    const wrap=r-l-m.size*.4+dx
+    d.mark={...m,...textPlacement(l,t,m.text,m.size,wrap,true)}
+   }else{
+    const requested=[Math.max(l+1,r+dx),Math.max(t+1,h+dy)]
+    const width=r-l,height=h-t
+    const ratio=m.kind==='Image'?Math.max(1/Math.min(width,height),1+(width*dx+height*dy)/(width*width+height*height)):null
+    const [X,Y]=ratio===null?constrain(m.kind,[l,t],requested):[l+width*ratio,t+height*ratio]
+    const points=m.points.map(([u,w,...rest])=>[l+(u-l)*(X-l)/(width||1),t+(w-t)*(Y-t)/(height||1),...rest])
+    d.mark={...m,points}
    }
+   selected=d.mark
   }
   layer(overlay,v());if(d.mark)draw(overlay,inkForPage(d.mark,p()));if(selected)handles(selected,v().z)
  }
