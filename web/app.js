@@ -1,4 +1,4 @@
-import {fresh,History,page} from './model.js'
+import {fresh,History,page,moveSlide} from './model.js'
 import {lassoSelection} from './lasso.js'
 import {imageAsset,clipboardPicture} from './images.js'
 import {bindTextEditor,textPlacement,textRightEdgeContains} from './text-box.js'
@@ -36,7 +36,7 @@ function render(){
 }
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function changed(){docs.dirty();render()}
-function reset(){drag=null;polygon=[];selected=null;selection.clear();delete live.dataset.resize;ui.hide()}
+function reset(closePopup=true){drag=null;polygon=[];selected=null;selection.clear();delete live.dataset.resize;if(closePopup)ui.hide()}
 function animateSlide(){
  slideMotion?.cancel()
  if(!reduceMotion.matches)slideMotion=base.canvas.animate([{opacity:.76},{opacity:1}],{duration:110,easing:'ease-out'})
@@ -52,9 +52,9 @@ function go(i){
  reset();doc.index=i;syncDefaultInk();changed()
  if(moved)animateSlide()
 }
-function pages(next,i){
+function pages(next,i,keepDrawer=false){
  const before=doc.pages,j=doc.index
- reset()
+ reset(!keepDrawer)
  history.run(()=>{doc.pages=next;doc.index=i},()=>{doc.pages=before;doc.index=j})
  syncDefaultInk();changed()
 }
@@ -62,12 +62,18 @@ function slide(action){
  const i=doc.index,list=[...doc.pages]
  if(action==='add'){list.splice(i+1,0,page(p().background,p().spacing));pages(list,i+1)}
  if(action==='delete'&&list.length>1&&confirm('Delete this slide, including its paper?')){
-  list.splice(i,1);pages(list,Math.min(i,list.length-1))
+  list.splice(i,1);pages(list,Math.min(i,list.length-1),true)
+  return true
+ }
+ if(action==='delete-all'&&confirm('Delete all slides and start with one blank slide? You can undo this.')){
+  pages([page(p().background,p().spacing)],0,true)
+  return true
  }
  if(action==='left'||action==='right'){
-  const j=i+(action==='left'?-1:1)
-  if(list[j]){[list[i],list[j]]=[list[j],list[i]];pages(list,j)}
+  const moved=moveSlide(list,i,action==='left'?-1:1)
+  if(moved){pages(moved.pages,moved.index,true);return true}
  }
+ return false
 }
 function setPaper(n){
  const a=p(),old=a.background

@@ -38,7 +38,7 @@ try{
   res.end(await response.text())
  }).listen(0,'127.0.0.1')
  await once(server,'listening')
- edge=spawn(browser,['--headless','--disable-gpu','--no-first-run','--user-data-dir='+mkdtempSync(join(tmpdir(),'BoardEdge-')),'--window-size=1280,850','--dump-dom','--virtual-time-budget=10000','http://127.0.0.1:'+server.address().port+'/'],{windowsHide:true})
+ edge=spawn(browser,['--headless','--disable-gpu','--no-first-run','--user-data-dir='+mkdtempSync(join(tmpdir(),'BoardEdge-')),'--window-size=1280,850','--dump-dom','--virtual-time-budget=12000','http://127.0.0.1:'+server.address().port+'/'],{windowsHide:true})
  let output='',err=''
  edge.stdout.on('data',b=>output+=b);edge.stderr.on('data',b=>err+=b)
  const [edgeCode]=await once(edge,'close')

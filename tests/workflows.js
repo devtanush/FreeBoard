@@ -56,6 +56,12 @@ try{
  slideMenu.click()
  const drawer=get('popup')
  check(!drawer.hidden&&slideMenu.getAttribute('aria-expanded')==='true','slide drawer opens')
+ const movedTile=drawer.querySelector('[aria-current]')
+ find('Move left').click()
+ check(!drawer.hidden&&drawer.querySelectorAll('.slide-tile')[0]===movedTile,'moving left keeps the drawer open and moves the same preview')
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)check(movedTile.getAnimations().length>0,'reordering animates the thumbnail')
+ find('Move right').click()
+ check(drawer.querySelectorAll('.slide-tile')[1]===movedTile,'moving right restores the original order')
  const firstTile=drawer.querySelector('.slide-tile')
  slideMenu.click()
  check(slideMenu.getAttribute('aria-expanded')==='false','second tap closes drawer')
@@ -216,5 +222,10 @@ try{
  check(again.pages[0].marks.some(m=>m.kind==='Text'&&m.text===savedText.text&&m.wrapWidth===savedText.wrapWidth&&m.lines.length===savedText.lines.length),'wrapped text box restored')
  check(again.pages[0].spacing===60,'spacing restored with the lesson')
  check(again.pages[1].pdf===saved.pages[1].pdf&&again.pages[1].marks[0].points[1][2]>.7,'annotation reload')
+ slideMenu.click();find('Delete all').click()
+ check(!drawer.hidden&&drawer.querySelectorAll('.slide-tile').length===1,'delete all leaves one blank slide and keeps the drawer open')
+ click('undo')
+ check(slideMenu.textContent.endsWith('/ 3'),'one undo restores the entire slide deck')
+ await new Promise(r=>setTimeout(r,900))
  document.title='WORKFLOWS PASSED'
 }catch(e){document.title=String(e)+' '+e.stack}

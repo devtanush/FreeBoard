@@ -1,3 +1,4 @@
+import {moveSlide} from '../web/model.js'
 import assert from 'node:assert/strict'
 import {fresh,verify,History,page} from '../web/model.js'
 import {kinds,bounds,constrain} from '../web/geometry.js'
@@ -23,6 +24,12 @@ assert.equal(migrated.index,legacy.index)
 assert.equal(verify(fresh()).pages.length,1)
 assert.throws(()=>verify({...d,pages:[{...a,spacing:0}]}),/spacing/)
 assert.equal(verify(fresh()).pages[0].spacing,36)
+const deck=[{name:'A'},{name:'B'},{name:'C'}]
+const swapped=moveSlide(deck,1,1)
+assert.deepEqual(swapped.pages.map(p=>p.name),['A','C','B'])
+assert.strictEqual(swapped.pages[swapped.index],deck[1])
+assert.equal(moveSlide(deck,0,-1),null)
+assert.deepEqual(moveSlide(swapped.pages,2,-1).pages,deck)
 console.time('10k stroke bounds and serialization')
 for(let i=0;i<10000;i++)a.marks.push({...a.marks[0],kind:'Pen',points:Array.from({length:24},(_,j)=>[j,i,.5,0,0])})
 a.marks.forEach(bounds);verify(JSON.parse(JSON.stringify(d)))

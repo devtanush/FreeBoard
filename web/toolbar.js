@@ -187,33 +187,81 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    list.setAttribute('aria-expanded','true')
    return
   }
-  show(b,false,true);const d=docRef()
+  show(b,false,true)
   list.setAttribute('aria-expanded','true')
   title('Slides')
-  const r=row()
-  button(r,'Move left',()=>slide('left')).disabled=d.index===0
-  button(r,'Move right',()=>slide('right')).disabled=d.index===d.pages.length-1
-  button(r,'Delete',()=>slide('delete')).disabled=d.pages.length===1
+  const actions=make(pop,'div','slide-actions')
+  const moveGroup=make(actions,'div','slide-action-group')
+  const deleteGroup=make(actions,'div','slide-action-group')
+  const moveLeft=button(moveGroup,'Move left',()=>apply('left'),'prev')
+  const moveRight=button(moveGroup,'Move right',()=>apply('right'),'next')
+  const remove=button(deleteGroup,'Delete',()=>apply('delete'),'clear','Delete current slide')
+  const removeAll=button(deleteGroup,'Delete all',()=>apply('delete-all'),'clear','Delete all slides')
+  remove.classList.add('slide-danger');removeAll.classList.add('slide-danger')
   const grid=make(pop,'div','slide-grid')
+  const tiles=new Map(),pictures=new WeakMap(),moving=new WeakMap()
   previews=new IntersectionObserver(entries=>{
    for(const {isIntersecting,target} of entries){
     if(!isIntersecting||!target.isConnected||pop.hidden)continue
     previews?.unobserve(target)
-    drawThumbnail(target,d.pages[Number(target.dataset.index)])
+    drawThumbnail(target,pictures.get(target))
    }
   },{root:pop,rootMargin:'100px'})
-  d.pages.forEach((page,i)=>{
-   const label=(page.pdf?'PDF slide ':'Slide ')+(i+1)
-   const tile=button(grid,'',()=>go(i),'',label)
-   tile.className='slide-tile'
-   if(i===d.index)tile.setAttribute('aria-current','page')
-   const canvas=make(tile,'canvas')
-   canvas.width=360;canvas.height=216;canvas.dataset.index=i
-   canvas.setAttribute('aria-hidden','true')
-   make(tile,'span','slide-number',String(i+1))
-   if(Math.abs(i-d.index)<4)drawThumbnail(canvas,page)
-   else previews.observe(canvas)
-  })
+  function refreshTiles(){
+   const {pages,index}=docRef()
+   moveLeft.disabled=index===0
+   moveRight.disabled=index===pages.length-1
+   remove.disabled=pages.length===1
+   const remaining=new Set(pages)
+   for(const [page,entry] of tiles){
+    if(!remaining.has(page)){
+     previews?.unobserve(entry.canvas)
+     entry.tile.remove();tiles.delete(page)
+    }
+   }
+   pages.forEach((page,i)=>{
+    let entry=tiles.get(page)
+    if(!entry){
+     const tile=button(grid,'',()=>go(docRef().pages.indexOf(page)))
+     tile.className='slide-tile'
+     const canvas=make(tile,'canvas')
+     canvas.width=360;canvas.height=216
+     canvas.setAttribute('aria-hidden','true')
+     pictures.set(canvas,page)
+     const number=make(tile,'span','slide-number')
+     entry={tile,canvas,number};tiles.set(page,entry)
+     if(Math.abs(i-index)<4)drawThumbnail(canvas,page)
+     else previews.observe(canvas)
+    }
+    entry.tile.title=(page.pdf?'PDF slide ':'Slide ')+(i+1)
+    entry.tile.setAttribute('aria-label',entry.tile.title)
+    entry.number.textContent=i+1
+    if(i===index)entry.tile.setAttribute('aria-current','page')
+    else entry.tile.removeAttribute('aria-current')
+    const present=grid.children[i]
+    if(present!==entry.tile)grid.insertBefore(entry.tile,present??null)
+   })
+  }
+  function apply(action){
+   const reorder=action==='left'||action==='right'
+   const boxes=new Map()
+   if(reorder&&!reducedMotion.matches){
+    for(const {tile} of tiles.values())boxes.set(tile,tile.getBoundingClientRect())
+   }
+   if(!slide(action))return
+   refreshTiles()
+   for(const [tile,before] of boxes){
+    moving.get(tile)?.cancel()
+    const after=tile.getBoundingClientRect()
+    const dx=before.left-after.left,dy=before.top-after.top
+    if(Math.abs(dx)+Math.abs(dy)<1)continue
+    moving.set(tile,tile.animate(
+     [{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],
+     {duration:235,easing:'cubic-bezier(.2,.77,.28,1)'}
+    ))
+   }
+  }
+  refreshTiles()
   const active=grid.querySelector('[aria-current]')
   if(active){
    const tile=active.getBoundingClientRect(),drawer=pop.getBoundingClientRect()

@@ -2,6 +2,13 @@ import {kinds} from './geometry.js'
 import {embeddedImagePattern} from './images.js'
 export const defaultSpacing=36, minSpacing=12, maxSpacing=120
 export const page=(background=-1,spacing=defaultSpacing)=>({background,spacing,view:{x:0,y:0,z:1},marks:[]})
+export function moveSlide(pages,index,direction){
+ const nextIndex=index+direction
+ if(nextIndex<0||nextIndex>=pages.length)return null
+ const next=[...pages]
+ ;[next[index],next[nextIndex]]=[next[nextIndex],next[index]]
+ return {pages:next,index:nextIndex}
+}
 export const fresh=()=>({version:2,name:'Untitled lesson',pages:[page()],index:0})
 export function verify(d){
  const valid=n=>Number.isFinite(n)&&Math.abs(n)<1e10
