@@ -38,7 +38,8 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  const title=t=>make(pop,'h3','',t),row=()=>make(pop,'div','row')
  function range(label,k,min,max,step,fn=()=>{}){
   const t=title(label+' · '+s[k]),r=make(pop,'input')
-  r.type='range';r.title=label;r.min=min;r.max=max;r.step=step;r.value=s[k]
+  r.type='range';r.title=label;r.setAttribute('aria-label',label)
+  r.min=min;r.max=max;r.step=step;r.value=s[k]
   r.oninput=()=>{s[k]=+r.value;t.textContent=label+' · '+s[k];fn()}
  }
  function check(label,k){
@@ -64,6 +65,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const bar=make(pop,'div')
   function preview(){bar.style.cssText='margin:12px auto;border-radius:16px;background:'+s.color+';height:'+s.width+'px;box-shadow:0 0 0 1px var(--swatch-edge)'}
   preview();range('Width (px)','width',.5,30,.5,preview)
+  range('Handwriting smoothing','smoothing',0,100,5)
   check('Use tablet pressure','pressure');range('Pressure curve','curve',.25,2,.05)
  }
  function shapes(b){

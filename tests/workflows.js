@@ -16,7 +16,8 @@ try{
  window.confirm=()=>{confirmations++;return true}
  stroke(100,110,200,110)
  check(pixel(150,110)[3],'mouse')
- click('pen');get('popup').querySelector('[title="#ee3545"]').click();get('popup').querySelector('[title="10 px"]').click()
+ click('pen');check(get('popup').querySelector('[aria-label="Handwriting smoothing"]').value==='80','smoothing control')
+ get('popup').querySelector('[title="#ee3545"]').click();get('popup').querySelector('[title="10 px"]').click()
  stroke(100,180,200,180,'pen')
  check(pixel(150,180)[0]>200&&pixel(150,182)[3],'pressure and color')
  stroke(100,240,200,240,'touch');check(pixel(140,240)[3],'touch')
@@ -67,7 +68,7 @@ try{
  theme.click()
  check(document.documentElement.dataset.theme!==original,'appearance toggle')
  check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text after theme toggle')
- check(getComputedStyle(get('view'),'::before').backdropFilter.includes('blur'),'glass surface')
+ check(getComputedStyle(get('view')).backdropFilter.includes('blur'),'glass surface')
  check(pixel(150,110)[3]&&pixel(150,110)[0]===(original==='dark'?24:255),'automatic ink stays visible')
  theme.click()
  check(getComputedStyle(live).cursor.includes('data:image/svg+xml'),'pen cursor')

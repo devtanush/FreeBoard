@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {world,zoom,weight,sample,ink,stabilizedPoint} from '../web/ink.js'
+import {world,zoom,weight,sample,ink,PenSamples} from '../web/ink.js'
 let v={x:23,y:9000,z:1}
 for(let i=0;i<500;i++){
  const a=world(v,123,345)
@@ -11,11 +11,21 @@ for(const pointerType of ['mouse','touch','pen']){
  assert.equal(p[2],pointerType==='pen'?.278:.5)
  assert.equal(p[3],-6)
 }
-assert.equal(stabilizedPoint([.1,.1,.7],[0,0],1),null)
-const smoothed=stabilizedPoint([1,0,.7,0,0],[0,0],1)
-assert.ok(smoothed[0]>0&&smoothed[0]<1)
-assert.equal(smoothed[2],.7)
-assert.deepEqual(stabilizedPoint([50,0,.7,0,0],[0,0],1),[48.55,0,.7,0,0])
+function filter(points,strength=.8,zoom=1){
+ const output=[points[0]],samples=new PenSamples(output,zoom,strength)
+ for(const point of points.slice(1,-1))samples.push(point)
+ samples.finish(points.at(-1))
+ return output
+}
+const wobble=[[0,0,.5,0,0],[2,1,.7,0,0],[4,0,.5,0,0]]
+assert.ok(filter(wobble)[1][1]<.25,'small sideways wobble is reduced')
+assert.equal(filter(wobble)[1][0],2,'smoothing does not pull strokes backward')
+assert.ok(filter(wobble)[1][2]>.6,'pressure peak remains visible')
+assert.deepEqual(filter(wobble,0),wobble,'smoothing can be disabled')
+assert.deepEqual(filter(wobble).at(-1),wobble.at(-1),'pen lift position stays exact')
+const corner=[[0,0,.5,0,0],[6,0,.5,0,0],[6,6,.5,0,0]]
+assert.deepEqual(filter(corner),corner,'deliberate corner is preserved')
+assert.equal(filter([[0,0,.5,0,0],[.1,.1,.5,0,0]]).length,1,'a dot stays a dot')
 assert.ok(weight(.1,1)<weight(.8,1))
 assert.equal(weight(.1,0),weight(.8,0))
 let segments=[]

@@ -8,15 +8,50 @@ export function zoom(v,x,y,z){
 export function sample(v,e){
  return [...world(v,e.clientX,e.clientY),e.pointerType==='pen' && e.pressure>0?e.pressure:.5,e.tiltX||0,e.tiltY||0]
 }
-// Dampen tiny shifts in screen space so the filter feels the same at any
-// zoom. Cap the correction to preserve intended corners and fast movements.
-export function stabilizedPoint(point,previous,zoom){
- const distance=Math.hypot(point[0]-previous[0],point[1]-previous[1])*zoom
- if(distance<.55)return null
- const correction=Math.min(.52*distance,1.45)
- const fraction=correction/distance
- return [point[0]+(previous[0]-point[0])*fraction,
-         point[1]+(previous[1]-point[1])*fraction,...point.slice(2)]
+// Use a sample on each side to damp sideways motion without pulling the
+// stroke backward. The first and last samples are kept as captured.
+export class PenSamples {
+ constructor(points,zoom,strength){
+  this.points=points
+  this.zoom=zoom
+  this.strength=strength
+  this.previous=points[0]
+ }
+ push(point){
+  const last=this.pending??this.previous
+  if(Math.hypot(point[0]-last[0],point[1]-last[1])*this.zoom<.45)return
+  if(this.pending){
+   this.points.push(this.smooth(this.previous,this.pending,point))
+   this.previous=this.pending
+  }
+  this.pending=point
+ }
+ smooth(previous,point,next){
+  const [a,b]=previous,[x,y,pressure,tiltX,tiltY]=point,[u,v]=next
+  const dx=u-a,dy=v-b
+  const incoming=Math.hypot(x-a,y-b),outgoing=Math.hypot(u-x,v-y)
+  const turn=(x-a)*(u-x)+(y-b)*(v-y)
+  // Keep deliberate corners when there is enough travel on both sides.
+  if(turn<.4*incoming*outgoing&&Math.min(incoming,outgoing)*this.zoom>3.5)return point
+  const chord=dx*dx+dy*dy
+  if(chord<1e-12)return point
+  const projection=((x-a)*dx+(y-b)*dy)/chord
+  if(projection<=0||projection>=1)return point
+  const offsetX=a+projection*dx-x,offsetY=b+projection*dy-y
+  const offset=Math.hypot(offsetX,offsetY)*this.zoom
+  const correction=this.strength*Math.min(1,2/Math.max(offset,.001))
+  const neighborPressure=previous[2]+projection*(next[2]-previous[2])
+  const pressureNudge=Math.max(-.065,Math.min(.065,(neighborPressure-pressure)*this.strength*.32))
+  return [x+offsetX*correction,y+offsetY*correction,pressure+pressureNudge,tiltX,tiltY]
+ }
+ finish(point){
+  if(point)this.push(point)
+  if(!this.pending)return
+  this.points.push(this.pending)
+  this.previous=this.pending
+  this.pending=null
+ }
+ get lastPressure(){return (this.pending??this.previous)[2]}
 }
 export const weight=(p,c)=>c ? .15+1.6*Math.pow(p,c):1
 // Midpoint quadratics share position and tangent. Smooth the pressure independently.

@@ -1,7 +1,7 @@
 import {fresh,History,page} from './model.js'
 import {lassoSelection} from './lasso.js'
 import {bounds,constrain} from './geometry.js'
-import {sample,world,zoom,ink,stabilizedPoint} from './ink.js'
+import {sample,world,zoom,ink,PenSamples} from './ink.js'
 import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
@@ -10,7 +10,7 @@ import {reportWindowLifetime} from './window-lifetime.js'
 let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
 let selection=new Set()
 const p=()=>doc.pages[doc.index],v=()=>p().view
-const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
+const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,smoothing:80,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
 function notice(message){
  const t=el('toast');t.textContent=message;t.hidden=false
  clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)
@@ -186,7 +186,9 @@ live.onpointerdown=e=>{
  live.setPointerCapture(e.pointerId)
  const d=drag={id:e.pointerId,a,tool,sx:e.clientX,sy:e.clientY,view:{...v()}}
  if(tool==='pen'){
-  d.mark=mark('Pen',[a]);d.cursor=0;draw(overlay,d.mark)
+  d.mark=mark('Pen',[a]);d.cursor=0
+  d.samples=new PenSamples(d.mark.points,v().z,prefs.smoothing/100)
+  draw(overlay,d.mark)
  }else if(tool==='lasso'){
   selection.clear();d.outline=[a];render()
  }else if(tool==='erase'){d.before=p().marks;erase(x,y)}
@@ -204,17 +206,18 @@ function move(e){
  if(!d||e.pointerId!==d.id)return
  const b=sample(v(),e),[x,y]=b
  if(d.tool==='pen'){
-  const pts=d.mark.points
-  let events=e.getCoalescedEvents?.()
-  if(!events?.length)events=[e]
-  for(const s of events){
-   const q=sample(v(),s),l=pts.at(-1)
-   if(q[0]===l[0]&&q[1]===l[1])continue
-   if(!s.pressure&&s.pointerType==='pen')q[2]=l[2]
-   const position=e.type==='pointerup'?q:stabilizedPoint(q,l,v().z)
-   if(position)pts.push(position)
+  if(e.type==='pointerup'){
+   if(!e.pressure&&e.pointerType==='pen')b[2]=d.samples.lastPressure
+   d.samples.finish(b)
+  }else{
+   const events=e.getCoalescedEvents?.()
+   for(const event of events?.length?events:[e]){
+    const point=event===e?b:sample(v(),event)
+    if(!event.pressure&&event.pointerType==='pen')point[2]=d.samples.lastPressure
+    d.samples.push(point)
+   }
   }
-  if(!d.cursor&&pts.length>1)layer(overlay,v())
+  if(!d.cursor&&d.mark.points.length>1)layer(overlay,v())
   d.cursor=ink(overlay,d.mark,d.cursor,false)
  }else if(d.tool==='lasso'){
   const [u,w]=d.outline.at(-1)
@@ -252,7 +255,11 @@ function end(e){
  if(d.tool==='pen'){
   // Commit only the stroke's bounding rectangle from the live canvas.
   const m=d.mark,z=v().z*devicePixelRatio
-  if(m.points.length>1)ink(overlay,m,d.cursor,true)
+  d.samples.finish()
+  if(m.points.length>1){
+   if(!d.cursor)layer(overlay,v())
+   ink(overlay,m,d.cursor,true)
+  }
   const [l,t,r,b]=bounds(m),pad=m.width*2+2/z
   const x=Math.max(0,Math.floor((l-v().x-pad)*z)),y=Math.max(0,Math.floor((t-v().y-pad)*z))
   const w=Math.min(live.width,Math.ceil((r-v().x+pad)*z))-x,h=Math.min(live.height,Math.ceil((b-v().y+pad)*z))-y

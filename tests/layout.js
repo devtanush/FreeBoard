@@ -19,8 +19,11 @@ async function checkLayout(width){
  const tools=doc.getElementById('tools'),box=tools.getBoundingClientRect()
  const style=view.getComputedStyle(tools)
  check(style.position==='relative',width+': toolbar anchors its own glass layer')
- const glassWidth=parseFloat(view.getComputedStyle(tools,'::before').width)
- check(Math.abs(glassWidth-box.width)<3,width+': glass width matches toolbar')
+ for(const id of ['tools','view','navigation','pages']){
+  const material=view.getComputedStyle(doc.getElementById(id))
+  check(material.backdropFilter.includes('blur('),width+': '+id+' blurs the board directly')
+  check(material.backgroundImage.includes('rgba('),width+': '+id+' lets the board show through')
+ }
  check(box.width<width-16,width+': toolbar remains compact (width '+box.width+', viewport '+view.innerWidth+')')
  check(Math.abs(box.left+box.width/2-width/2)<4,width+': toolbar is centered')
  for(const id of ['select','lasso','pen','erase','shapes','undo','redo','clear']){

@@ -19,7 +19,7 @@
  --text:#252525;
  --secondary:#545454;
  --accent:#333333;
- --surface:linear-gradient(150deg,#fcfcfcf5,#eeeeeee8);
+ --surface:linear-gradient(150deg,#ffffffbd,#edededa8);
  --edge:#ffffffed;
  --divider:#6666662c;
  --tile:#55555510;
@@ -34,7 +34,7 @@
  --text:#f0f0f0;
  --secondary:#c5c5c5;
  --accent:#ffffff;
- --surface:linear-gradient(150deg,#353535f5,#242424e8);
+ --surface:linear-gradient(150deg,#383838bd,#1e1e1eab);
  --edge:#ffffff29;
  --divider:#ffffff27;
  --tile:#ffffff12;
@@ -53,13 +53,9 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 #live[data-tool="select"]{cursor:default}
 .bar,section,#toast{
  border:1px solid var(--edge);border-radius:21px;
- box-shadow:var(--shadow);padding:5px;isolation:isolate
+ background:var(--surface);backdrop-filter:blur(16px) saturate(85%);
+ box-shadow:var(--shadow);padding:5px
 }
-.bar::before,#toast::before{
- content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
- background:var(--surface);backdrop-filter:blur(18px) saturate(80%);
-}
-section{background:var(--surface);backdrop-filter:blur(18px) saturate(150%)}
 .bar,.row{display:flex;align-items:center;gap:4px}
 .bar{position:relative;pointer-events:auto}
 .bar>button,.bar>input,.bar>span{position:relative;z-index:0}
