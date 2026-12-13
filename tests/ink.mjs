@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {world,zoom,weight,sample,ink,PenSamples} from '../web/ink.js'
+import {world,zoom,weight,sample,ink,PenSamples,straightenInk} from '../web/ink.js'
 let v={x:23,y:9000,z:1}
 for(let i=0;i<500;i++){
  const a=world(v,123,345)
@@ -26,6 +26,13 @@ assert.deepEqual(filter(wobble).at(-1),wobble.at(-1),'pen lift position stays ex
 const corner=[[0,0,.5,0,0],[6,0,.5,0,0],[6,6,.5,0,0]]
 assert.deepEqual(filter(corner),corner,'deliberate corner is preserved')
 assert.equal(filter([[0,0,.5,0,0],[.1,.1,.5,0,0]]).length,1,'a dot stays a dot')
+const longLine=[[0,0,.5],[25,1,.5],[50,-1,.5],[75,1,.5],[100,-1,.5],[125,0,.5]]
+const straightened=straightenInk(longLine,1)
+assert.ok(straightened.every((point,i)=>Math.abs(point[1])<=Math.abs(longLine[i][1])*.29))
+assert.deepEqual(straightened.at(-1),longLine.at(-1))
+assert.equal(straightenInk(longLine,.5),null,'short handwriting strokes stay unchanged')
+assert.equal(straightenInk(longLine.map(([x,y,p])=>[x,Math.abs(y),p]),1),null,'a shallow deliberate bow stays curved')
+assert.equal(straightenInk(longLine.map(([x,y,p])=>[x,y+15*Math.sin(x/125*Math.PI),p]),1),null,'a curve stays curved')
 assert.ok(weight(.1,1)<weight(.8,1))
 assert.equal(weight(.1,0),weight(.8,0))
 let segments=[]

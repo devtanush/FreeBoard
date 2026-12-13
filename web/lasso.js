@@ -40,8 +40,9 @@ export function lassoSelection(marks,loop){
  if(loop.length<3)return new Set()
  const [x,y,X,Y]=bounds({points:loop})
  return new Set(marks.filter(mark=>{
-  const [l,t,r,b]=bounds(mark),pad=mark.width+18
+  const [l,t,r,b]=bounds(mark),pad=(mark.width??0)+18
   if(r+pad<x||l-pad>X||b+pad<y||t-pad>Y)return false
+  if((mark.kind==='Image'||mark.kind==='Text')&&loop.some(([u,v])=>u>=l&&u<=r&&v>=t&&v<=b))return true
   const lines=mark.kind==='Pen'?[mark.points]:paths(mark,()=>new Outline()).flatMap(p=>p.lines)
   return lines.some(line=>line.some((point,i)=>inside(point,loop)||i>0&&loop.some((c,j)=>crosses(line[i-1],point,c,loop[(j+1)%loop.length]))))
  }))

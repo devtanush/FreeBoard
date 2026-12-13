@@ -1,7 +1,9 @@
 import {fresh,History,page} from './model.js'
 import {lassoSelection} from './lasso.js'
+import {imageAsset,clipboardPicture} from './images.js'
+import {bindTextEditor,textPlacement} from './text-box.js'
 import {bounds,constrain} from './geometry.js'
-import {sample,world,zoom,ink,PenSamples} from './ink.js'
+import {sample,world,zoom,ink,PenSamples,straightenInk} from './ink.js'
 import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
@@ -10,7 +12,7 @@ import {reportWindowLifetime} from './window-lifetime.js'
 let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
 let selection=new Set()
 const p=()=>doc.pages[doc.index],v=()=>p().view
-const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,smoothing:80,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
+const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,smoothing:80,straighten:true,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
 function notice(message){
  const t=el('toast');t.textContent=message;t.hidden=false
  clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)
@@ -134,10 +136,57 @@ const docs=documents(docRef,(d)=>{
   imported.push({...a,pdf,size})
  }
  pages(doc.pages.concat(imported),doc.pages.length)
-},notice)
+},notice,insertImage)
 const ui=toolbar({docRef,prefs,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history:()=>history,
  appearanceChanged:()=>{syncDefaultInk();render()},hasSelection:()=>Boolean(selected||selection.size),busy:()=>!!drag})
 syncDefaultInk()
+async function insertImage(file){
+ const lesson=doc,target=p()
+ const [cx,cy]=world(v(),innerWidth/2,innerHeight/2)
+ const scaleAtInsert=v().z
+ const {image,width,height}=await imageAsset(file)
+ if(lesson!==doc||!doc.pages.includes(target)){notice('The destination slide is no longer open.');return}
+ const scale=Math.min(1,innerWidth*.72/width,innerHeight*.65/height)/scaleAtInsert
+ const halfW=width*scale/2,halfH=height*scale/2
+ const placed={kind:'Image',image,points:[[cx-halfW,cy-halfH],[cx+halfW,cy+halfH]]}
+ history.splice(target.marks,target.marks.length,0,placed)
+ if(target===p()&&!drag){
+  choose('select')
+  selected=placed
+ }
+ changed()
+}
+const textEditor=bindTextEditor(el)
+function openText(x,y,existing=null,initial=''){
+ const target=p()
+ ui.hide()
+ textEditor.open(existing?.text??initial,Math.max(1,Math.min(500,Math.round((existing?.size??24/v().z)*v().z))), (text,px)=>{
+  const size=px/v().z
+  const style=existing??mark('Text',[])
+  const wrap=existing?.wrapWidth??Math.min(520,innerWidth*.72)/v().z
+  const layout=textPlacement(x,y,text,size,wrap)
+  const box={kind:'Text',color:style.color,automaticInk:style.automaticInk,text,size,...layout}
+  const index=existing?target.marks.indexOf(existing):target.marks.length
+  history.splice(target.marks,index,existing?1:0,box)
+  choose('select')
+  selected=box
+  changed()
+ },Boolean(existing))
+}
+window.addEventListener('paste',event=>{
+ if(document.body.inert||event.target.closest?.('input,textarea,[contenteditable="true"]'))return
+ const file=clipboardPicture(event.clipboardData)
+ if(file){
+  event.preventDefault()
+  insertImage(file).catch(error=>notice(error.message))
+ }else{
+  const text=event.clipboardData?.getData('text/plain')
+  if(!text?.trim()||drag||textEditor.isOpen())return
+  event.preventDefault()
+  openText(...world(v(),innerWidth*.25,innerHeight*.3),null,text)
+ }
+})
+
 function mark(kind,points){
  return {kind,points,automaticInk:prefs.automaticInk,width:prefs.width,color:prefs.color,curve:prefs.pressure?prefs.curve:0,sides:prefs.sides}
 }
@@ -179,6 +228,12 @@ live.onpointerdown=e=>{
  if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur()
  const a=sample(v(),e),[x,y]=a
  const tool=e.button===5?'erase':e.button===1?'hand':prefs.tool
+ if(tool==='text'){
+  const existing=p().marks.findLast(m=>m.kind==='Text'&&hit(m,x,y,0))
+  if(existing)openText(...existing.points[0],existing)
+  else openText(x,y)
+  return
+ }
  if(tool==='shapes'&&prefs.shape==='Free polygon'){
   if(polygon.length>=3&&Math.hypot(x-polygon[0][0],y-polygon[0][1])<15/v().z)closePolygon()
   else{polygon.push(a);render()}return
@@ -234,15 +289,28 @@ function move(e){
   else if(d.original){
    const m=d.original,[l,t,r,h]=bounds(m)
    const dx=x-d.a[0],dy=y-d.a[1]
-   const [X,Y]=constrain(m.kind,[l,t],[Math.max(l+1,r+dx),Math.max(t+1,h+dy)])
+   const requested=[Math.max(l+1,r+dx),Math.max(t+1,h+dy)]
+   const width=r-l,height=h-t
+   const ratio=m.kind==='Image'||m.kind==='Text'?Math.max(1/Math.min(width,height),1+(width*dx+height*dy)/(width*width+height*height)):null
+   const [X,Y]=ratio===null?constrain(m.kind,[l,t],requested):[l+(r-l)*ratio,t+(h-t)*ratio]
    const points=m.points.map(([u,w,...rest])=>d.resize?
     [l+(u-l)*(X-l)/(r-l||1),t+(w-t)*(Y-t)/(h-t||1),...rest]:[u+dx,w+dy,...rest])
    selected=d.mark={...m,points}
+   if(m.kind==='Text'&&d.resize){
+    d.mark.size=m.size*ratio
+    if(m.wrapWidth)d.mark.wrapWidth=m.wrapWidth*ratio
+   }
   }
   layer(overlay,v());if(d.mark)draw(overlay,inkForPage(d.mark,p()));if(selected)handles(selected,v().z)
  }
 }
 live.onpointermove=move
+live.ondblclick=event=>{
+ if(prefs.tool==='select'&&selected?.kind==='Text'){
+  const [x,y]=world(v(),event.clientX,event.clientY)
+  if(hit(selected,x,y,0))openText(...selected.points[0],selected)
+ }
+}
 function end(e){
  const d=drag
  if(!d||e.pointerId!==d.id)return
@@ -256,6 +324,8 @@ function end(e){
   // Commit only the stroke's bounding rectangle from the live canvas.
   const m=d.mark,z=v().z*devicePixelRatio
   d.samples.finish()
+  const corrected=prefs.straighten&&e.type==='pointerup'?straightenInk(m.points,v().z):null
+  if(corrected){m.points=corrected;d.cursor=0}
   if(m.points.length>1){
    if(!d.cursor)layer(overlay,v())
    ink(overlay,m,d.cursor,true)
@@ -286,11 +356,11 @@ live.onwheel=e=>{
  request();docs.dirty()
 }
 window.onkeydown=e=>{
- if(drag||document.body.inert||e.target.matches('input:not([type=range]),textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
+ if(drag||document.body.inert||textEditor.isOpen()||e.target.matches('input:not([type=range]),textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  if(k==='escape'&&ui.closeSlidePicker()){e.preventDefault();return}
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
- {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),l:()=>choose('lasso'),h:()=>choose('hand')}
+ {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),t:()=>choose('text'),l:()=>choose('lasso'),h:()=>choose('hand')}
  if(Object.hasOwn(actions,k)){e.preventDefault();actions[k]()}
 }
 window.onresize=request;onImage(request)

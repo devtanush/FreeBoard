@@ -11,4 +11,14 @@
  <div class="bar" id="pages"></div>
 </footer>
 <div id="toast" role="status" hidden></div>
+<dialog id="text-editor" aria-labelledby="text-editor-title">
+ <form id="text-form">
+  <h2 id="text-editor-title">Add text box</h2>
+  <textarea id="text-value" aria-label="Text" rows="5" placeholder="Type or paste text" autofocus></textarea>
+  <div class="row text-actions">
+   <label>Size <input id="text-size" type="number" min="1" max="500" step="1" inputmode="numeric"> px</label>
+   <div><button type="button" id="text-cancel">Cancel</button><button type="submit" class="active">Done</button></div>
+  </div>
+ </form>
+</dialog>
 <script type="module" src="app.js"></script></body></html>

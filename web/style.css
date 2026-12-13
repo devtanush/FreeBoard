@@ -60,6 +60,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 #live[data-tool="pen"]{cursor:var(--pen-cursor)}
 #live[data-tool="hand"]{cursor:grab}
 #live[data-tool="select"]{cursor:default}
+#live[data-tool="text"]{cursor:text}
 .bar,section,#toast{
  border:1px solid var(--edge);border-radius:21px;
  background:var(--surface);backdrop-filter:blur(16px) saturate(85%);
@@ -151,7 +152,7 @@ section.slide-picker-away{
 .spacing-label output{color:var(--secondary);font-variant-numeric:tabular-nums}
 .spacing-label input{grid-column:1/-1;margin:0}
 #toast{left:0;right:0;margin-inline:auto;width:max-content;max-width:90vw;bottom:110px;padding:12px 20px;pointer-events:none;z-index:3}
-@media(max-width:1020px){
+@media(max-width:1080px){
  #tools button,#navigation button,#pages button{min-width:36px;font-size:0;gap:0;min-height:36px}
  footer{left:8px;right:8px;gap:6px}
  #tools i{margin:0}
@@ -173,5 +174,18 @@ section.slide-picker-away{
 }
 @media(max-width:480px){#name,#status{display:none}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+#text-editor{
+ width:min(440px,calc(100vw - 30px));border:1px solid var(--edge);border-radius:18px;
+ background:var(--surface);backdrop-filter:blur(16px);color:var(--text);padding:18px;
+ box-shadow:var(--shadow);
+}
+#text-editor::backdrop{background:#0003}
+#text-editor h2{font-size:16px;margin:0 0 12px}
+#text-value{
+ display:block;width:100%;min-height:105px;resize:vertical;padding:10px;border-radius:9px;
+ border:1px solid var(--divider);background:var(--tile);color:inherit;font:inherit
+}
+.text-actions{margin:10px 0 0}
+#text-size{width:48px;font:inherit;color:inherit;background:var(--tile);border:1px solid var(--divider);border-radius:5px}
 #print{display:none}
 @media print{body>*:not(canvas),#live{display:none!important}body:has(#print)>canvas:not(#print){display:none}#print{display:block;position:static;width:100%;height:auto;max-height:98vh;object-fit:contain}}

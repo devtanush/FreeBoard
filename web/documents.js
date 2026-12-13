@@ -1,6 +1,7 @@
 import {fresh,verify} from './model.js'
+import {imageFileTypes,picture} from './images.js'
 import {el,draw,inkForPage} from './render.js'
-export function documents(get,load,importPages,notice){
+export function documents(get,load,importPages,notice,insertImage){
  let handle,timer,revision=0,pending=false,writing=false
  const dot=el('status')
  function state(title,color){dot.title=title;dot.style.background=color}
@@ -45,6 +46,10 @@ export function documents(get,load,importPages,notice){
   const [h]=await showOpenFilePicker({types})
   replace(verify(JSON.parse(await (await h.getFile()).text())),h)
  })
+ const image=wrap(async()=>{
+  const [h]=await showOpenFilePicker({types:[{description:'Pictures',accept:imageFileTypes}]})
+  await insertImage(await h.getFile())
+ })
  const pdf=wrap(async()=>{
   const [h]=await showOpenFilePicker({types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]})
   const original=get()
@@ -59,6 +64,7 @@ export function documents(get,load,importPages,notice){
  })
  const print=wrap(async()=>{
   const d=get(),p=d.pages[d.index]
+  await Promise.all(p.marks.filter(mark=>mark.kind==='Image').map(mark=>picture(mark.image).ready))
   if(!p.pdf){window.print();return}
   const img=new Image();img.src=p.pdf;await img.decode()
   const a=document.createElement('canvas');a.id='print';a.width=img.width;a.height=img.height
@@ -67,5 +73,5 @@ export function documents(get,load,importPages,notice){
   document.body.append(a)
   try{window.print()}finally{a.remove()}
  })
- return {restore,save,open,pdf,print,dirty,newDoc:()=>replace(fresh(),null)}
+ return {restore,save,open,pdf,image,print,dirty,newDoc:()=>replace(fresh(),null)}
 }

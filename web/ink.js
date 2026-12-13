@@ -53,6 +53,28 @@ export class PenSamples {
  }
  get lastPressure(){return (this.pending??this.previous)[2]}
 }
+// Correct only long, almost-straight strokes with small deviations on
+// both sides of their chord. Consistent one-sided bend is intentional.
+export function straightenInk(points,zoom){
+ if(points.length<5)return null
+ const first=points[0],last=points.at(-1)
+ const dx=last[0]-first[0],dy=last[1]-first[1],length=Math.hypot(dx,dy)
+ if(length*zoom<100)return null
+ const ux=dx/length,uy=dy/length
+ const limit=Math.min(2.5,length*zoom*.017)
+ let previous=0,signed=0,absolute=0
+ const offsets=[]
+ for(const [x,y] of points){
+  const a=x-first[0],b=y-first[1]
+  const along=a*ux+b*uy
+  const offset=b*ux-a*uy,screen=offset*zoom
+  if(Math.abs(screen)>limit||along<previous-.8/zoom)return null
+  previous=Math.max(along,previous)
+  signed+=screen;absolute+=Math.abs(screen);offsets.push(offset)
+ }
+ if(absolute<.3||Math.abs(signed)>absolute*.55)return null
+ return points.map(([x,y,...rest],i)=>[x+uy*offsets[i]*.72,y-ux*offsets[i]*.72,...rest])
+}
 export const weight=(p,c)=>c ? .15+1.6*Math.pow(p,c):1
 // Midpoint quadratics share position and tangent. Smooth the pressure independently.
 // Render only newly resolved segments into the transparent live layer.

@@ -37,7 +37,7 @@ try{
   res.end(await response.text())
  }).listen(0,'127.0.0.1')
  await once(server,'listening')
- edge=spawn(join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),['--headless','--disable-gpu','--no-first-run','--user-data-dir='+mkdtempSync(join(tmpdir(),'BoardEdge-')),'--window-size=1280,850','--dump-dom','--virtual-time-budget=6500','http://127.0.0.1:'+server.address().port+'/'],{windowsHide:true})
+ edge=spawn(join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),['--headless','--disable-gpu','--no-first-run','--user-data-dir='+mkdtempSync(join(tmpdir(),'BoardEdge-')),'--window-size=1280,850','--dump-dom','--virtual-time-budget=10000','http://127.0.0.1:'+server.address().port+'/'],{windowsHide:true})
  let output='',err=''
  edge.stdout.on('data',b=>output+=b);edge.stderr.on('data',b=>err+=b)
  await once(edge,'close')
@@ -45,7 +45,7 @@ try{
  assert.ok(output.includes('WORKFLOWS PASSED'))
  assert.ok(windowReports>0,'the app window registered with the desktop host')
  const restored=await (await fetch(url+'restore')).json()
- assert.equal(restored.pages[0].marks.length,4)
+ assert.equal(restored.pages[0].marks.length,6)
  assert.equal(restored.pages[0].background,5)
  console.log('Recovery readback passed')
  const layoutProfile=mkdtempSync(join(tmpdir(),'BoardLayout-'))

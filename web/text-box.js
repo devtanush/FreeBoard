@@ -1,0 +1,65 @@
+let metrics
+function setFont(context,size){
+ const family=getComputedStyle(document.documentElement).getPropertyValue('--ui-font').trim()
+ context.font=size+'px '+family
+ context.textBaseline='top'
+}
+export function textPlacement(x,y,text,size,wrapWidth){
+ metrics??=document.createElement('canvas').getContext('2d')
+ setFont(metrics,size)
+ const lines=[]
+ const widthOf=line=>metrics.measureText(line).width
+ wrapWidth=Math.max(size*2,wrapWidth)
+ for(const paragraph of text.split('\n')){
+  let line=''
+  for(const token of paragraph.split(/(\s+)/)){
+   if(widthOf(line+token)<=wrapWidth){line+=token;continue}
+   if(line){lines.push(line.trimEnd());line=''}
+   if(!token.trim())continue
+   if(widthOf(token)<=wrapWidth){line=token;continue}
+   for(const character of token){
+    if(line&&widthOf(line+character)>wrapWidth){lines.push(line);line=''}
+    line+=character
+   }
+  }
+  lines.push(line)
+ }
+ const width=lines.reduce((max,line)=>Math.max(max,widthOf(line)),size)
+ const points=[[x,y],[x+width+size*.4,y+lines.length*size*1.25+size*.3]]
+ return {points,lines,wrapWidth}
+}
+export function drawText(context,mark){
+ const [x,y]=mark.points[0], size=mark.size
+ setFont(context,size)
+ context.fillStyle=mark.color
+ const lines=mark.lines??mark.text.split('\n')
+ lines.forEach((line,i)=>context.fillText(line,x+size*.2,y+size*.15+i*size*1.25))
+}
+export function bindTextEditor(find){
+ const dialog=find('text-editor'),form=find('text-form')
+ const text=find('text-value'),size=find('text-size')
+ let onCommit
+ form.onsubmit=event=>{
+  event.preventDefault()
+  if(!text.value.trim()||!form.reportValidity())return
+  dialog.close()
+  onCommit(text.value,size.valueAsNumber)
+ }
+ find('text-cancel').onclick=()=>dialog.close()
+ text.onkeydown=event=>{
+  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
+   event.preventDefault()
+   form.requestSubmit()
+  }
+ }
+ return {
+  isOpen:()=>dialog.open,
+  open:(value,px,commit,editing)=>{
+   if(dialog.open)return
+   find('text-editor-title').textContent=editing?'Edit text box':'Add text box'
+   text.value=value;size.value=px;onCommit=commit
+   dialog.showModal()
+   text.focus();text.setSelectionRange(value.length,value.length)
+  }
+ }
+}

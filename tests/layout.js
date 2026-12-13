@@ -26,7 +26,7 @@ async function checkLayout(width){
  }
  check(box.width<width-16,width+': toolbar remains compact (width '+box.width+', viewport '+view.innerWidth+')')
  check(Math.abs(box.left+box.width/2-width/2)<4,width+': toolbar is centered')
- for(const id of ['select','lasso','pen','erase','shapes','undo','redo','clear']){
+ for(const id of ['select','lasso','text','pen','erase','shapes','undo','redo','clear']){
   const button=doc.getElementById(id),svg=button.querySelector('svg')
   const icon=svg.getBoundingClientRect()
   check(icon.width>=18&&icon.height>=18,width+': '+id+' has visible icon geometry')

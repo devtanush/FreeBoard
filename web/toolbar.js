@@ -90,6 +90,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   function preview(){bar.style.cssText='margin:12px auto;border-radius:16px;background:'+s.color+';height:'+s.width+'px;box-shadow:0 0 0 1px var(--swatch-edge)'}
   preview();range('Width (px)','width',.5,30,.5,preview)
   range('Handwriting smoothing','smoothing',0,100,5)
+  check('Gently straighten long lines','straighten')
   check('Use tablet pressure','pressure');range('Pressure curve','curve',.25,2,.05)
  }
  function shapes(b){
@@ -107,7 +108,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   }
  }
  const tool=el('tools'),view=el('view'),pages=el('pages')
- for(const [k,t,hint] of [['select','Select','V · Drag to move or drag the blue handle to resize'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['pen','Pen','P · Tap again for ink settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
+ for(const [k,t,hint] of [['select','Select','V · Drag to move or drag the blue handle to resize'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
   const a=button(tool,t,b=>{
    const same=s.tool===k;const was=hide();choose(k)
    if(same&&was)return
@@ -241,6 +242,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    ['Open lesson','Ctrl + O',docs.open],
    ['Save','Ctrl + S',()=>docs.save(false)],
    ['Save as','Ctrl + Shift + S',()=>docs.save(true)],
+   ['Insert image','Ctrl + V to paste',docs.image],
    ['Import PDF','',docs.pdf],
    ['Print slide / Save PDF','',docs.print]
   ]
@@ -251,7 +253,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const entries=[
    ...actions.filter(([,key])=>key),
    ['Undo','Ctrl + Z'],['Redo','Ctrl + Shift + Z'],
-   ['Pen','P'],['Eraser','E'],['Select','V'],['Lasso','L'],['Pan','H'],
+   ['Pen','P'],['Text','T'],['Eraser','E'],['Select','V'],['Lasso','L'],['Pan','H'],
    ['Delete selection','Delete'],['Return to pen','Esc'],['Zoom','Ctrl + scroll']
   ]
   for(const [name,shortcut] of entries){
@@ -262,7 +264,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  }
  function update(){
   const d=docRef(),i=d.index
-  for(const k of ['pen','select','lasso','hand','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
+  for(const k of ['pen','select','lasso','hand','text','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
   const cursor=el('live'),penButton=el('pen')
   if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool

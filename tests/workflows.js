@@ -116,6 +116,45 @@ try{
  check(paperContext.getImageData(15,60,1,1).data[0]<140&&paperContext.getImageData(60,15,1,1).data[0]===255,'ruled paper uses the same spacing')
  find('Night grid').click()
  const {verify}=await import('./model.js')
+ const screenshot=document.createElement('canvas')
+ screenshot.width=120;screenshot.height=80
+ const imageContext=screenshot.getContext('2d')
+ imageContext.fillStyle='#21ad63';imageContext.fillRect(0,0,120,80)
+ const imageBytes=await (await fetch(screenshot.toDataURL('image/png'))).arrayBuffer()
+ const screenshotFile=new File([imageBytes],'screenshot.png',{type:'image/png'})
+ const clipboard=new DataTransfer()
+ clipboard.items.add(screenshotFile)
+ live.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clipboard,bubbles:true,cancelable:true}))
+ for(let i=0;i<12&&!get('select').classList.contains('active');i++)await new Promise(r=>setTimeout(r,70))
+ const center=[Math.floor(innerWidth/2),Math.floor(innerHeight/2)]
+ check(pixel(...center)[1]===173&&get('select').classList.contains('active'),'pasted screenshot appears selected ('+[...pixel(...center)]+'; '+get('live').dataset.tool+'; '+get('toast').textContent+')')
+ const [cx,cy]=center
+ stroke(cx,cy,cx+60,cy+40)
+ check(pixel(cx+140,cy+90)[3]===0,'screenshot moved to the new position')
+ stroke(cx+126,cy+86,cx+156,cy+106)
+ check(pixel(cx+140,cy+90)[1]===173,'moved screenshot resizes without stretching')
+ click('text')
+ stroke(325,270,325,270)
+ check(get('text-editor').open,'Text tool opens a text box')
+ get('text-value').value='Pasted text\nSecond line'
+ get('text-form').requestSubmit()
+ check(!get('text-editor').open&&get('select').classList.contains('active'),'multiline text box is placed')
+ stroke(339,283,379,303)
+ const textPaste=new DataTransfer()
+ textPaste.setData('text/plain','Clipboard text')
+ live.dispatchEvent(new ClipboardEvent('paste',{clipboardData:textPaste,bubbles:true,cancelable:true}))
+ check(get('text-value').value==='Clipboard text','plain text paste opens a prefilled text box')
+ click('text-cancel')
+ let imagePicked=false
+ window.showOpenFilePicker=async options=>{
+  imagePicked=options.types[0].description==='Pictures'
+  return [{getFile:async()=>screenshotFile}]
+ }
+ click('pen')
+ click('menu');find('Insert image').click()
+ for(let i=0;i<12&&!get('select').classList.contains('active');i++)await new Promise(r=>setTimeout(r,70))
+ check(imagePicked&&get('select').classList.contains('active'),'Insert image accepts a picture file')
+ get('tools').querySelector('[title="Delete selected marks (Delete)"]').click()
  let file=await (await fetch('fixture')).blob()
  window.showOpenFilePicker=async()=>[{getFile:async()=>file}]
  window.showSaveFilePicker=async()=>({name:'test.freeboard',createWritable:async()=>({write:async data=>file=new Blob([data]),close:async()=>{}})})
@@ -139,11 +178,18 @@ try{
  click('menu');find('Save').click()
  await new Promise(r=>setTimeout(r,50))
  const saved=verify(JSON.parse(await file.text()))
+ const screenshotMark=saved.pages[0].marks.find(m=>m.kind==='Image')
+ const [[ix,iy],[iX,iY]]=screenshotMark.points
+ check(Math.abs((iX-ix)/(iY-iy)-1.5)<.001,'screenshot preserves aspect ratio')
+ const savedText=saved.pages[0].marks.find(m=>m.kind==='Text')
+ check(savedText.text==='Pasted text\nSecond line'&&savedText.points[0][0]===365,'text retains line breaks and position')
  check(saved.pages[0].spacing===60,'spacing saved with the slide')
  check(saved.pages[1].pdf.length>300&&saved.pages[1].marks.length===1,'save PDF slide')
  click('clear');click('menu');find('Open lesson').click()
  await new Promise(r=>setTimeout(r,1200))
  const again=verify(await (await fetch('restore')).json())
+ check(again.pages[0].marks.some(m=>m.kind==='Image'&&m.image.src===screenshotMark.image.src),'screenshot restored')
+ check(again.pages[0].marks.some(m=>m.kind==='Text'&&m.text===savedText.text),'text box restored')
  check(again.pages[0].spacing===60,'spacing restored with the lesson')
  check(again.pages[1].pdf===saved.pages[1].pdf&&again.pages[1].marks[0].points[1][2]>.7,'annotation reload')
  document.title='WORKFLOWS PASSED'

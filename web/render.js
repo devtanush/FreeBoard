@@ -1,5 +1,7 @@
 import {defaultSpacing} from './model.js'
 import {ink} from './ink.js'
+import {picture} from './images.js'
+import {drawText} from './text-box.js'
 import {bounds,paths} from './geometry.js'
 export const el=id=>document.getElementById(id)
 export const live=el('live'), overlay=live.getContext('2d'), base=el('marks').getContext('2d'), paper=el('paper').getContext('2d')
@@ -14,19 +16,33 @@ export function layer(c,v,clear=true){
  if(clear)c.clearRect(0,0,a.width,a.height)
  c.setTransform(v.z*d,0,0,v.z*d,-v.x*v.z*d,-v.y*v.z*d)
 }
+const observedPictures=new WeakSet()
 export function draw(c,m){
+ if(m.kind==='Image'){
+  const asset=picture(m.image)
+  if(!observedPictures.has(asset)){
+   observedPictures.add(asset)
+   if(!asset.bitmap.complete)asset.ready.then(bitmap=>{if(bitmap)refresh?.()})
+  }
+  if(asset.bitmap.naturalWidth){
+   const [x,y,X,Y]=bounds(m)
+   c.drawImage(asset.bitmap,x,y,X-x,Y-y)
+  }
+  return
+ }
  if(m.kind==='Pen')return ink(c,m)
+ if(m.kind==='Text')return drawText(c,m)
  const [s,h]=paths(m)
  c.lineJoin=c.lineCap='round';c.strokeStyle=m.color;c.lineWidth=m.width
  c.stroke(s);c.setLineDash([m.width*2.5,m.width*2]);c.stroke(h);c.setLineDash([])
 }
 export function nearby(m,x,y,r){
- const [l,t,u,b]=bounds(m),d=r+m.width*2
+ const [l,t,u,b]=bounds(m),d=r+(m.width??0)*2
  return l-d<=x&&u+d>=x&&t-d<=y&&b+d>=y
 }
 export function hit(m,x,y,r){
  if(!nearby(m,x,y,r))return false
- if(m.points.length===1)return true
+ if(m.kind==='Image'||m.kind==='Text'||m.points.length===1)return true
  probe.lineWidth=m.width+2*r;probe.lineCap=probe.lineJoin='round'
  return paths(m).some(p=>probe.isPointInStroke(p,x,y))
 }
@@ -73,7 +89,7 @@ export function paint(p,skip){
   if(image.naturalWidth)c.drawImage(image,0,0,image.naturalWidth/2,image.naturalHeight/2)
  }
  for(const m of p.marks){
-  const [a,b,A,B]=bounds(m),r=m.width*2+18
+  const [a,b,A,B]=bounds(m),r=(m.width??0)*2+18
   if(m!==skip&&A+r>=x&&a-r<=x+W&&B+r>=y&&b-r<=y+H)draw(base,inkForPage(m,p))
  }
 }
@@ -104,7 +120,7 @@ export function drawThumbnail(canvas,page){
  }
  if(page.pdf)include(0,0,...page.size)
  for(const mark of page.marks){
-  const [x,y,X,Y]=bounds(mark),pad=mark.width/2+6
+  const [x,y,X,Y]=bounds(mark),pad=(mark.width??0)/2+6
   include(x-pad,y-pad,X+pad,Y+pad)
  }
  if(left===Infinity)include(0,0,0,0)
@@ -122,9 +138,7 @@ export function drawThumbnail(canvas,page){
   for(const mark of page.marks)draw(context,inkForPage(mark,page))
  }
  paintPreview()
- if(page.pdf){
-  const cover=new Image()
-  cover.src=page.pdf
-  cover.decode().then(()=>{if(canvas.isConnected)paintPreview(cover)}).catch(()=>{})
- }
+ const pending=page.marks.filter(mark=>mark.kind==='Image').map(mark=>picture(mark.image).ready)
+ const cover=page.pdf?picture({src:page.pdf}).ready:null
+ if(cover||pending.length)Promise.all([cover,...pending]).then(([pdf])=>{if(canvas.isConnected)paintPreview(pdf)})
 }

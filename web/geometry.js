@@ -48,7 +48,7 @@ export function paths(m,createPath=()=>new Path2D()){
   if(k!=='Line')head(b,a)
   if(k==='Double arrow')head(a,b)
   break
- case 'Square':case 'Rectangle':solid.rect(x,y,w,h);break
+ case 'Text':case 'Image':case 'Square':case 'Rectangle':solid.rect(x,y,w,h);break
  case 'Circle':case 'Ellipse':oval(.5,.5,.5,.5);break
  case 'Triangle':poly(.38,0,1,1,0,1);break
  case 'Equilateral':case 'Isosceles':poly(.5,0,1,1,0,1);break
