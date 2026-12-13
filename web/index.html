@@ -1,17 +1,10 @@
-<!doctype html><title>FreeBoard</title><canvas></canvas><script type=module>
-import {ink,sample,zoom} from './ink.js'
-const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),v={x:0,y:0,z:1},marks=[]
-document.body.style.margin=0
-canvas.style.touchAction='none'
-let active
-function render(){
- canvas.width=innerWidth;canvas.height=innerHeight
- c.setTransform(v.z,0,0,v.z,-v.x*v.z,-v.y*v.z)
- marks.forEach(m=>ink(c,m))
-}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);marks.push(active={points:[sample(v,e)],width:4,color:'#143857',curve:1});render()}
-canvas.onpointermove=e=>{if(active){active.points.push(sample(v,e));render()}}
-canvas.onlostpointercapture=()=>active=null
-canvas.onwheel=e=>{e.preventDefault();if(active)return;if(e.ctrlKey)zoom(v,e.x,e.y,v.z*Math.exp(-e.deltaY*.002));else v.y+=e.deltaY/v.z;render()}
-onresize=render;render()
-</script>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeBoard</title><link rel="stylesheet" href="style.css"></head>
+<body><canvas id="paper"></canvas><canvas id="marks"></canvas><canvas id="live" aria-label="Writing surface"></canvas>
+<header class="bar"><button id="menu" title="Lesson menu"></button><input id="name" aria-label="Lesson title" maxlength="80" title="Rename lesson"><span id="status" title="Recovery status"></span></header>
+<div id="view" class="bar"></div>
+<section id="popup" hidden></section>
+<footer><div class="bar" id="mode"></div><div class="bar" id="tools"></div><div class="bar" id="pages"></div></footer>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script></body></html>

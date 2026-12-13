@@ -1,0 +1,28 @@
+import {kinds} from './geometry.js'
+export const page=(background=0)=>({background,view:{x:0,y:0,z:1},marks:[]})
+export const fresh=()=>({version:1,name:'Untitled lesson',pages:[page(),page()],index:0})
+export function verify(d){
+ const valid=n=>Number.isFinite(n)&&Math.abs(n)<1e10
+ if(d.version!==1||typeof d.name!=='string'||!Array.isArray(d.pages)||d.pages.length<2||!Number.isInteger(d.index)||!d.pages[d.index])throw Error('Invalid FreeBoard file')
+ for(const p of d.pages){
+  if(!Number.isInteger(p.background)||p.background<0||p.background>5||![p.view.x,p.view.y,p.view.z].every(valid)||p.view.z<=0||!Array.isArray(p.marks)||p.pdf&&!/^data:image\/png;base64,/.test(p.pdf))throw Error('Invalid page')
+  for(const m of p.marks){
+   if(!['Pen',...kinds].includes(m.kind)||!/^#[0-9a-f]{6}$/i.test(m.color)||!valid(m.width)||m.width<=0||!valid(m.curve)||!Number.isInteger(m.sides)||m.sides<3||m.sides>64||!Array.isArray(m.points)||m.points.length<(m.kind==='Pen'?1:2)||!m.points.every(a=>Array.isArray(a)&&a.length>=2&&a.every(valid)&&(m.kind!=='Pen'||a.length>=3)))throw Error('Invalid ink or geometry')
+  }
+ }
+ return d
+}
+// Keep shared objects immutable. Each action only retains its changed objects.
+export class History{
+ past=[];future=[]
+ run(doIt,reverse){
+  doIt();this.past.push([doIt,reverse]);this.future=[]
+  if(this.past.length>500)this.past.shift()
+ }
+ splice(items,i,count,...insert){
+  const removed=items.slice(i,i+count)
+  this.run(()=>items.splice(i,count,...insert),()=>items.splice(i,insert.length,...removed))
+ }
+ back(){const a=this.past.pop();if(a){a[1]();this.future.push(a)}}
+ forward(){const a=this.future.pop();if(a){a[0]();this.past.push(a)}}
+}
