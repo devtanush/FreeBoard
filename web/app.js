@@ -1,78 +1,89 @@
 import {fresh,History,page} from './model.js'
+import {lassoSelection} from './lasso.js'
 import {bounds,constrain} from './geometry.js'
 import {sample,world,zoom,ink} from './ink.js'
-import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el} from './render.js'
+import {live,overlay,base,paint,layer,handles,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
 import {toolbar} from './toolbar.js'
 import {documents} from './documents.js'
 
-let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer,last=1
+let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
+let selection=new Set()
 const p=()=>doc.pages[doc.index],v=()=>p().view
-const prefs={tool:'pen',color:'#182334',width:4,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
+const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
 function notice(message){
  const t=el('toast');t.textContent=message;t.hidden=false
  clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)
+}
+function syncDefaultInk(){
+ if(prefs.automaticInk)prefs.color=paperStyle(p())>=3&&!p().pdf?'#ffffff':'#182334'
 }
 function render(){
  frame=0
  paint(p(),drag?.original)
  if(selected)handles(selected,v().z)
+ for(const item of selection)handles(item,v().z,false)
+ if(drag?.outline)drawLasso(drag.outline)
  if(drag?.mark){
   if(drag.tool==='pen'&&drag.mark.points.length>1)drag.cursor=ink(overlay,drag.mark,0,false)
-  else draw(overlay,drag.mark)
+  else draw(overlay,inkForPage(drag.mark,p()))
  }
  if(polygon.length)draw(overlay,mark('Free polygon',polygon))
  ui.update()
 }
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function changed(){docs.dirty();render()}
-function reset(){drag=null;polygon=[];selected=null;ui.hide()}
+function reset(){drag=null;polygon=[];selected=null;selection.clear();ui.hide()}
 function choose(tool){
  if(drag)return
  reset();prefs.tool=tool
- const dark=p().background>=3
- if(dark&&prefs.color==='#182334')prefs.color='#ffffff'
- if(!dark&&prefs.color==='#ffffff')prefs.color='#182334';render()
+ render()
 }
 function go(i){
  if(!doc.pages[i]||drag)return
- reset();doc.index=i;if(i)last=i;changed()
+ reset();doc.index=i;syncDefaultInk();changed()
 }
 function pages(next,i){
  const before=doc.pages,j=doc.index
  reset()
  history.run(()=>{doc.pages=next;doc.index=i},()=>{doc.pages=before;doc.index=j})
- changed()
+ syncDefaultInk();changed()
 }
 function slide(action){
  const i=doc.index,list=[...doc.pages]
  if(action==='add'){list.splice(i+1,0,page(p().background));pages(list,i+1)}
- if(action==='delete'&&i&&confirm('Delete this slide, including its paper?')){
-  list.splice(i,1);if(list.length===1)list.push(page());pages(list,Math.min(i,list.length-1))
+ if(action==='delete'&&list.length>1&&confirm('Delete this slide, including its paper?')){
+  list.splice(i,1);pages(list,Math.min(i,list.length-1))
  }
  if(action==='left'||action==='right'){
   const j=i+(action==='left'?-1:1)
-  if(j>0&&list[j]){[list[i],list[j]]=[list[j],list[i]];pages(list,j)}
+  if(list[j]){[list[i],list[j]]=[list[j],list[i]];pages(list,j)}
  }
 }
 function setPaper(n){
  const a=p(),old=a.background
  if(old===n)return
  history.run(()=>a.background=n,()=>a.background=old)
- if(n>=3&&prefs.color==='#182334')prefs.color='#ffffff'
- if(n<3&&prefs.color==='#ffffff')prefs.color='#182334'
+ syncDefaultInk()
  ui.hide();changed()
 }
 function edit(k){
  if(drag)return
  const a=p(),marks=a.marks
- if(k==='clear'&&(marks.length||a.pdf)&&confirm('Remove all writing, shapes and imported paper from this page?')){
-  const pdf=a.pdf
-  history.run(()=>{a.marks=[];delete a.pdf},()=>{a.marks=marks;a.pdf=pdf})
+ if(k==='clear'&&(marks.length||a.pdf)){
+  const {pdf,size}=a
+  history.run(()=>{a.marks=[];delete a.pdf;delete a.size},()=>{
+   a.marks=marks
+   if(pdf){a.pdf=pdf;a.size=size}
+  })
  }
- if(k==='delete'&&selected)history.splice(marks,marks.indexOf(selected),1)
+ if(k==='delete'&&(selected||selection.size)){
+  const remaining=marks.filter(m=>m!==selected&&!selection.has(m))
+  history.run(()=>a.marks=remaining,()=>a.marks=marks)
+ }
  reset()
  if(k==='undo')history.back()
  if(k==='redo')history.forward()
+ if(k==='undo'||k==='redo')syncDefaultInk()
  changed()
 }
 let motion=0
@@ -104,22 +115,23 @@ function navigate(k){
 }
 const docRef=()=>doc
 const docs=documents(docRef,(d)=>{
- reset();doc=d;history=new History();last=1;el('name').value=d.name;render()
+ reset();doc=d;history=new History();el('name').value=d.name;syncDefaultInk();render()
 },async sheets=>{
  const imported=[]
  for(const pdf of sheets){
   const img=new Image();img.src=pdf;await img.decode()
   const a=page(),size=[img.width/2,img.height/2]
-  const z=Math.min((innerWidth-64)/size[0],(innerHeight-190)/size[1])
+  const z=Math.max(.005,Math.min(12,(innerWidth-64)/size[0],(innerHeight-190)/size[1]))
   a.view={x:(size[0]-innerWidth/z)/2,y:-78/z,z}
   imported.push({...a,pdf,size})
  }
  pages(doc.pages.concat(imported),doc.pages.length)
 },notice)
 const ui=toolbar({docRef,prefs,choose,edit,navigate,slide,go,setPaper,docs,history:()=>history,
- toggle:()=>go(doc.index?0:Math.min(last,doc.pages.length-1)),busy:()=>!!drag})
+ appearanceChanged:()=>{syncDefaultInk();render()},hasSelection:()=>Boolean(selected||selection.size),busy:()=>!!drag})
+syncDefaultInk()
 function mark(kind,points){
- return {kind,points,width:prefs.width,color:prefs.color,curve:prefs.pressure?prefs.curve:0,sides:prefs.sides}
+ return {kind,points,automaticInk:prefs.automaticInk,width:prefs.width,color:prefs.color,curve:prefs.pressure?prefs.curve:0,sides:prefs.sides}
 }
 function add(m){
  const a=p().marks
@@ -129,6 +141,20 @@ function add(m){
 function closePolygon(){
  if(polygon.length>=3)add(mark('Free polygon',polygon))
  polygon=[];render()
+}
+function drawLasso(points){
+ overlay.save()
+ overlay.beginPath()
+ overlay.moveTo(...points[0].slice(0,2))
+ for(const [x,y] of points.slice(1))overlay.lineTo(x,y)
+ overlay.closePath()
+ overlay.fillStyle='#1679ff26'
+ overlay.fill()
+ overlay.strokeStyle='#1679ff'
+ overlay.lineWidth=1.5/v().z
+ overlay.setLineDash([5/v().z,4/v().z])
+ overlay.stroke()
+ overlay.restore()
 }
 function erase(x,y){
  const r=prefs.radius/v().z
@@ -153,6 +179,8 @@ live.onpointerdown=e=>{
  const d=drag={id:e.pointerId,a,tool,sx:e.clientX,sy:e.clientY,view:{...v()}}
  if(tool==='pen'){
   d.mark=mark('Pen',[a]);d.cursor=0;draw(overlay,d.mark)
+ }else if(tool==='lasso'){
+  selection.clear();d.outline=[a];render()
  }else if(tool==='erase'){d.before=p().marks;erase(x,y)}
  else if(tool==='select'){
   if(selected){
@@ -179,6 +207,10 @@ function move(e){
   }
   if(!d.cursor&&pts.length>1)layer(overlay,v())
   d.cursor=ink(overlay,d.mark,d.cursor,false)
+ }else if(d.tool==='lasso'){
+  const [u,w]=d.outline.at(-1)
+  if(Math.hypot(x-u,y-w)*v().z>=2||e.type==='pointerup')d.outline.push(b)
+  layer(overlay,v());drawLasso(d.outline)
  }else if(d.tool==='erase'){
   const [u,w]=d.last||d.a,n=Math.max(1,Math.ceil(Math.hypot(x-u,y-w)*v().z/prefs.radius))
   for(let i=1;i<=n;i++)erase(u+(x-u)*i/n,w+(y-w)*i/n)
@@ -195,7 +227,7 @@ function move(e){
     [l+(u-l)*(X-l)/(r-l||1),t+(w-t)*(Y-t)/(h-t||1),...rest]:[u+dx,w+dy,...rest])
    selected=d.mark={...m,points}
   }
-  layer(overlay,v());if(d.mark)draw(overlay,d.mark);if(selected)handles(selected,v().z)
+  layer(overlay,v());if(d.mark)draw(overlay,inkForPage(d.mark,p()));if(selected)handles(selected,v().z)
  }
 }
 live.onpointermove=move
@@ -204,6 +236,10 @@ function end(e){
  if(!d||e.pointerId!==d.id)return
  if(e.type==='pointerup')move(e)
  drag=null
+ if(d.tool==='lasso'){
+  if(e.type==='pointerup')selection=lassoSelection(p().marks,d.outline)
+  render();return
+ }
  if(d.tool==='pen'){
   // Commit only the stroke's bounding rectangle from the live canvas.
   const m=d.mark,z=v().z*devicePixelRatio
@@ -237,7 +273,7 @@ window.onkeydown=e=>{
  if(drag||document.body.inert||e.target.matches('input,textarea,select')||e.key==='Enter'&&e.target.matches('button'))return
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
- {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),h:()=>choose('hand')}
+ {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),l:()=>choose('lasso'),h:()=>choose('hand')}
  if(Object.hasOwn(actions,k)){e.preventDefault();actions[k]()}
 }
 window.onresize=request;onImage(request)

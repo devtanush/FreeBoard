@@ -14,7 +14,7 @@ for(const pointerType of ['mouse','touch','pen']){
 assert.ok(weight(.1,1)<weight(.8,1))
 assert.equal(weight(.1,0),weight(.8,0))
 let segments=[]
-const ctx={beginPath(){},moveTo(){},lineTo(x,y){segments.push([x,y,this.lineWidth,this.strokeStyle])},stroke(){}}
+const ctx={beginPath(){},moveTo(){},quadraticCurveTo(a,b,x,y){segments.push([x,y,this.lineWidth,this.strokeStyle,a,b])},stroke(){}}
 let m={points:[],curve:1,width:5,color:'#ff0000'},cursor=0
 for(let i=0;i<100;i++){
  m.points.push([i,i*i,i/100]);cursor=ink(ctx,m,cursor,false)
@@ -25,4 +25,7 @@ ink(ctx,JSON.parse(JSON.stringify(m)))
 assert.deepEqual(segments,live)
 assert.equal(segments.at(-1)[0],99)
 assert.equal(segments.at(-1)[3],m.color)
+segments=[]
+ink(ctx,{...m,curve:0,points:[[0,0,.5],[10,10,.5],[20,0,.5]]})
+assert.deepEqual(segments[1].slice(4),[10,10])
 console.log("Ink replay, pressure, fallback and focus tests passed")

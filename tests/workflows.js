@@ -12,7 +12,8 @@ try{
   }
  }
  const pixel=(x,y)=>ctx.getImageData(x,y,1,1).data
- window.confirm=()=>true
+ let confirmations=0
+ window.confirm=()=>{confirmations++;return true}
  stroke(100,110,200,110)
  check(pixel(150,110)[3],'mouse')
  click('pen');get('popup').querySelector('[title="#ee3545"]').click();get('popup').querySelector('[title="10 px"]').click()
@@ -26,12 +27,41 @@ try{
  find('Rectangle').click();stroke(300,200,500,400)
  click('select');stroke(300,250,320,250);stroke(526,406,576,456)
  check(pixel(570,300)[3],'resize')
- click('clear');check(!pixel(150,110)[3],'clear')
+ click('lasso')
+ const loop=[[80,90],[230,90],[230,206],[80,206],[80,90]]
+ loop.forEach(([x,y],i)=>{
+  live.dispatchEvent(new PointerEvent(i===0?'pointerdown':i===loop.length-1?'pointerup':'pointermove',{clientX:x,clientY:y,pointerId:9}))
+ })
+ get('tools').querySelector('[title="Delete selected marks (Delete)"]').click()
+ check(!pixel(150,110)[3]&&!pixel(150,180)[3]&&pixel(140,240)[3],'lasso multi-delete')
+ click('undo')
+ check(pixel(150,110)[3]&&pixel(150,180)[3],'lasso undo')
+ click('clear');check(!pixel(150,110)[3]&&confirmations===0,'clear without confirmation')
  click('undo');check(pixel(150,110)[3],'undo')
  click('redo');check(!pixel(150,110)[3],'redo')
  click('undo');click('erase');stroke(150,110,150,110);check(!pixel(150,110)[3],'erase')
- click('undo');get('mode').firstChild.click();find('New','pages').click()
+ click('undo')
+ find('New','pages').click()
+ check(!pixel(150,110)[3],'new slide')
+ find('Back','pages').click();check(pixel(150,110)[3],'previous slide keeps ink')
+ find('Next','pages').click()
+ live.dispatchEvent(new WheelEvent('wheel',{deltaY:1400}))
+ click('pen');stroke(120,150,220,150)
+ find('Back','pages').click();find('Next','pages').click()
+ check(pixel(170,150)[3],'second slide has its own infinite scroll')
  get('pages').querySelector('[title="Slide list and order"]').click();find('Delete').click()
+ check(confirmations===1,'slide delete confirmation')
+ const theme=get('view').querySelector('[title^="Switch to"]')
+ const original=document.documentElement.dataset.theme
+ theme.click()
+ check(document.documentElement.dataset.theme!==original,'appearance toggle')
+ check(getComputedStyle(get('view')).backdropFilter.includes('blur'),'glass surface')
+ check(pixel(150,110)[3]&&pixel(150,110)[0]===(original==='dark'?24:255),'automatic ink stays visible')
+ theme.click()
+ check(getComputedStyle(live).cursor.includes('data:image/svg+xml'),'pen cursor')
+ find('Paper','tools').click();find('Grid').click()
+ const paper=get('paper').getContext('2d').getImageData(36,15,1,1).data
+ check(paper[0]<140&&paper[2]>paper[0],'blue grid')
  find('Paper','tools').click();find('Night grid').click()
  const {verify}=await import('./model.js')
  let file=await (await fetch('fixture')).blob()
@@ -44,10 +74,10 @@ try{
  click('menu');find('Save').click()
  await new Promise(r=>setTimeout(r,50))
  const saved=verify(JSON.parse(await file.text()))
- check(saved.pages[2].pdf.length>300&&saved.pages[2].marks.length===1,'save PDF slide')
+ check(saved.pages[1].pdf.length>300&&saved.pages[1].marks.length===1,'save PDF slide')
  click('clear');click('menu');find('Open lesson').click()
  await new Promise(r=>setTimeout(r,1200))
  const again=verify(await (await fetch('restore')).json())
- check(again.pages[2].pdf===saved.pages[2].pdf&&again.pages[2].marks[0].points[1][2]>.7,'annotation reload')
+ check(again.pages[1].pdf===saved.pages[1].pdf&&again.pages[1].marks[0].points[1][2]>.7,'annotation reload')
  document.title='WORKFLOWS PASSED'
 }catch(e){document.title=String(e)+' '+e.stack}

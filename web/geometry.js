@@ -20,9 +20,9 @@ export function constrain(k,a,b){
 }
 // Normalized geometry is converted to world coordinates before stroking, so width
 // and hidden-edge dashes are independent of the aspect ratio.
-export function paths(m){
+export function paths(m,createPath=()=>new Path2D()){
  const [x,y,X,Y]=bounds(m),w=X-x,h=Y-y,k=m.kind,P=Math.PI
- const solid=new Path2D(),hidden=new Path2D()
+ const solid=createPath(),hidden=createPath()
  function chain(path,...a){
   path.moveTo(x+w*a[0],y+h*a[1])
   for(let i=2;i<a.length;i+=2)path.lineTo(x+w*a[i],y+h*a[i+1])

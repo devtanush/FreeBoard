@@ -4,14 +4,14 @@ Your classroom. Your canvas. Unlimited space.
 ## Run on Windows
 Extract the whole Windows folder. Keep the files together and open FreeBoard.exe. Requires Microsoft Edge, Windows PowerShell 5.1 and the x64 ASP.NET Core 10 runtime (included with the .NET 10 SDK). Use one instance at a time.
 
-Tap Pen again for ink width, color and pressure. Tap Eraser again to include shapes. Select a mark by its outline and drag the circular handle to resize. Scroll vertically or use Ctrl + wheel to zoom. Switch between Slides and Canvas at bottom left. PDFs append as slides. Print exports the active PDF page or the visible board through the Windows print dialog.
+Tap Pen again for ink width, color and pressure. Tap Eraser again to include shapes. Select a mark by its outline and drag the circular handle to resize. Use Lasso (L) to loop around multiple marks, then press Delete or use the toolbar button. Clear takes effect immediately and supports Undo. Every slide scrolls vertically without a fixed edge. Use Ctrl + wheel to zoom. The sun and moon button switches the interface appearance. Auto paper follows that preference. PDFs append as slides. Print exports the active PDF page or the visible board through the Windows print dialog.
 
 Use Ctrl S to keep a named .freeboard file. Recovery tracks one active lesson in %LOCALAPPDATA%\FreeBoard. New and Open replace that recovery. Wait for the green dot before closing.
 
 ## Architecture and latest milestone
 The empty workspace had .NET 10 and Edge available. The Windows host supplies embedded ES modules over a random loopback URL. No external services or npm dependencies. Canvas layers separate paper, visible vector marks and incremental pressure ink. Coordinates are stored in world space. Shared command history retains 500 operations. Windows.Data.Pdf renders pages to PNG with editable ink above them.
 
-The current build adds bounded live-ink commits, startup recovery protection and tested PDF lesson round trips. It includes 44 geometry choices, six paper styles, infinite navigation, independent slides, selection, erasing and document saving.
+The current build adds infinite scrolling to every slide, lasso selection, glass styling and true quadratic ink curves. Version 1 lessons keep the original infinite canvas as slide 1, preserving its ink and position. There are 44 geometry choices, six explicit paper styles and an automatic paper style.
 
 ## Development tests
 Run from the project directory with the .NET 10 SDK and Node 24.

@@ -26,11 +26,14 @@ export function ink(ctx,m,start=0,finish=true){
   const steps=Math.min(24,1+Math.floor(Math.abs(end-w)*m.width*2))
   let u=x,v=y
   for(let j=1;j<=steps;j++){
-   const t=j/steps,s=1-t
+   const t=j/steps,s=1-t,start=(j-1)/steps
+   // Each pressure step follows the original quadratic, including its tangent.
+   const controlX=u+((1-start)*(p[0]-x)+start*(X-p[0]))/steps
+   const controlY=v+((1-start)*(p[1]-y)+start*(Y-p[1]))/steps
    ctx.beginPath();ctx.moveTo(u,v)
    u=s*s*x+2*s*t*p[0]+t*t*X;v=s*s*y+2*s*t*p[1]+t*t*Y
    ctx.lineWidth=m.width*(w+(end-w)*(j-.5)/steps)
-   ctx.lineTo(u,v);ctx.stroke()
+   ctx.quadraticCurveTo(controlX,controlY,u,v);ctx.stroke()
   }
  }
  return Math.max(0,n-1)

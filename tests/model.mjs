@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {fresh,verify,History,page} from '../web/model.js'
 import {kinds,bounds,constrain} from '../web/geometry.js'
-const d=fresh(),a=d.pages[0],h=new History()
+const d=fresh();d.pages.push(page())
+const a=d.pages[0],h=new History()
 h.splice(d.pages,2,0,page(5));assert.equal(d.pages.length,3)
 h.splice(d.pages,2,1);h.back();assert.equal(d.pages[2].background,5);h.forward()
 for(const kind of kinds){
@@ -14,6 +15,12 @@ assert.equal(a.marks.length,kinds.length)
 d.pages[1].pdf='data:image/png;base64,abc';d.pages[1].size=[100,100];d.pages[1].marks=[a.marks[0]]
 assert.deepEqual(verify(JSON.parse(JSON.stringify(d))),d)
 assert.throws(()=>verify({...d,index:20}))
+const legacy={...d,version:1,index:0}
+const migrated=verify(legacy)
+assert.equal(migrated.version,2)
+assert.deepEqual(migrated.pages,legacy.pages)
+assert.equal(migrated.index,legacy.index)
+assert.equal(verify(fresh()).pages.length,1)
 console.time('10k stroke bounds and serialization')
 for(let i=0;i<10000;i++)a.marks.push({...a.marks[0],kind:'Pen',points:Array.from({length:24},(_,j)=>[j,i,.5,0,0])})
 a.marks.forEach(bounds);verify(JSON.parse(JSON.stringify(d)))

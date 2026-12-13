@@ -1,5 +1,5 @@
 import {fresh,verify} from './model.js'
-import {el,draw} from './render.js'
+import {el,draw,inkForPage} from './render.js'
 export function documents(get,load,importPages,notice){
  let handle,timer,revision=0,pending=false,writing=false
  const dot=el('status')
@@ -63,7 +63,7 @@ export function documents(get,load,importPages,notice){
   const img=new Image();img.src=p.pdf;await img.decode()
   const a=document.createElement('canvas');a.id='print';a.width=img.width;a.height=img.height
   const c=a.getContext('2d');c.drawImage(img,0,0);c.scale(2,2)
-  for(const m of p.marks)draw(c,m)
+  for(const m of p.marks)draw(c,inkForPage(m,p))
   document.body.append(a)
   try{window.print()}finally{a.remove()}
  })

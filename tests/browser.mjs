@@ -37,6 +37,6 @@ try{
  assert.ok(output.includes('WORKFLOWS PASSED'))
  const restored=await (await fetch(url+'restore')).json()
  assert.equal(restored.pages[0].marks.length,4)
- assert.equal(restored.pages[1].background,5)
+ assert.equal(restored.pages[0].background,5)
  console.log('Recovery readback passed')
 }finally{clearTimeout(timeout);server?.close();host.kill()}

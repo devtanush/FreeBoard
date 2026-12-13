@@ -29,22 +29,40 @@ export function hit(m,x,y,r){
  probe.lineWidth=m.width+2*r;probe.lineCap=probe.lineJoin='round'
  return paths(m).some(p=>probe.isPointInStroke(p,x,y))
 }
-export function handles(m,z){
+export function handles(m,z,showResize=true){
  const [x,y,X,Y]=bounds(m),c=overlay,d=6/z
  c.lineWidth=1.5/z;c.strokeStyle='#1679ff';c.fillStyle='white'
  c.setLineDash([4/z,3/z]);c.strokeRect(x-d,y-d,X-x+2*d,Y-y+2*d);c.setLineDash([])
+ if(!showResize)return
  c.beginPath();c.arc(X+d,Y+d,d,0,7);c.fill();c.stroke()
+}
+export function paperStyle(p){
+ return p.background===-1?(document.documentElement.dataset.theme==='dark'?3:0):p.background
+}
+export function inkForPage(mark,p){
+ if(!mark.automaticInk)return mark
+ const color=paperStyle(p)>=3&&!p.pdf?'#ffffff':'#182334'
+ return mark.color===color?mark:{...mark,color}
 }
 export function paint(p,skip){
  const v=p.view,{x,y,z}=v,W=innerWidth/z,H=innerHeight/z,c=paper
  layer(c,v);layer(base,v);layer(overlay,v)
- c.fillStyle=p.background>=3?'#182332':'#ffffff';c.fillRect(x,y,W,H)
- if(p.background%3){
+ const style=paperStyle(p)
+ c.fillStyle=style>=3?'#182332':'#ffffff';c.fillRect(x,y,W,H)
+ if(style%3){
   let step=36
   while(step*z<10)step*=5
-  c.strokeStyle=p.background>=3?'#314051':'#dae5ee';c.lineWidth=1/z;c.beginPath()
-  for(let i=Math.floor(y/step)*step;i<y+H;i+=step){c.moveTo(x,i);c.lineTo(x+W,i)}
-  if(p.background%3===2)for(let i=Math.floor(x/step)*step;i<x+W;i+=step){c.moveTo(i,y);c.lineTo(i,y+H)}
+  const d=devicePixelRatio
+  const snap=(value,origin)=>origin+(Math.floor((value-origin)*z*d)+.5)/(z*d)
+  c.strokeStyle=style>=3?'#40516a':'#6681a4';c.lineWidth=1/(z*d);c.beginPath()
+  for(let i=Math.floor(y/step)*step;i<y+H;i+=step){
+   const line=snap(i,y)
+   c.moveTo(x,line);c.lineTo(x+W,line)
+  }
+  if(style%3===2)for(let i=Math.floor(x/step)*step;i<x+W;i+=step){
+   const line=snap(i,x)
+   c.moveTo(line,y);c.lineTo(line,y+H)
+  }
   c.stroke()
  }
  if(p.pdf){
@@ -53,7 +71,7 @@ export function paint(p,skip){
  }
  for(const m of p.marks){
   const [a,b,A,B]=bounds(m),r=m.width*2+18
-  if(m!==skip&&A+r>=x&&a-r<=x+W&&B+r>=y&&b-r<=y+H)draw(base,m)
+  if(m!==skip&&A+r>=x&&a-r<=x+W&&B+r>=y&&b-r<=y+H)draw(base,inkForPage(m,p))
  }
 }
 export function onImage(fn){refresh=fn}
