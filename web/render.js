@@ -79,6 +79,22 @@ export function paint(p,skip){
 }
 export function onImage(fn){refresh=fn}
 
+// Fade only the old board pixels. The live canvas and controls remain usable.
+export function fadeBoardAppearance(){
+ el('appearance-fade')?.remove()
+ const snapshot=document.createElement('canvas')
+ snapshot.id='appearance-fade'
+ snapshot.setAttribute('aria-hidden','true')
+ snapshot.width=paper.canvas.width;snapshot.height=paper.canvas.height
+ if(!snapshot.width||!snapshot.height)return
+ const context=snapshot.getContext('2d')
+ for(const source of [paper.canvas,base.canvas,overlay.canvas])context.drawImage(source,0,0)
+ live.before(snapshot)
+ snapshot.addEventListener('animationend',()=>snapshot.remove(),{once:true})
+ // Hidden windows can defer CSS animation events.
+ setTimeout(()=>snapshot.remove(),400)
+}
+
 export function drawThumbnail(canvas,page){
  const context=canvas.getContext('2d')
  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity

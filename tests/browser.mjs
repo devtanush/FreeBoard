@@ -16,7 +16,10 @@ try{
  assert.equal(r.status,200)
  const sheets=await r.json();assert.equal(sheets.length,2);assert.ok(sheets[0].startsWith('data:image/png;base64,iVBOR'))
  const html=await (await fetch(url)).text()
- assert.ok(html.includes('FreeBoard'),html)
+ assert.ok(html.includes('href="freeboard-icon.png"'),html)
+ const logo=await fetch(url+'freeboard-icon.png')
+ assert.equal(logo.headers.get('content-type'),'image/png')
+ assert.equal(Buffer.from(await logo.arrayBuffer()).subarray(0,8).toString('hex'),'89504e470d0a1a0a')
  console.log('Desktop host and PDF conversion passed')
  // Inject a deterministic lesson only in the test proxy.
  server=createServer(async(req,res)=>{

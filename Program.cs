@@ -18,7 +18,7 @@ app.MapGet("/"+key+"/{file?}", (string? file)=>{
     file ??= "index.html";
     var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("FreeBoard.web."+file);
     return stream==null ? Results.NotFound() : Results.Stream(stream,Path.GetExtension(file) switch {
-        ".js"=>"text/javascript", ".css"=>"text/css", _=>"text/html;charset=utf-8"});
+        ".js"=>"text/javascript", ".css"=>"text/css", ".png"=>"image/png", _=>"text/html;charset=utf-8"});
 });
 app.MapGet("/"+key+"/restore",()=>File.Exists(backup)?Results.File(backup,"application/json"):Results.NoContent());
 app.MapPost("/"+key+"/save",async (HttpRequest req)=>{

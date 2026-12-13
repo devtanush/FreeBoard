@@ -1,4 +1,4 @@
-import {el,draw,drawThumbnail} from './render.js'
+import {el,draw,drawThumbnail,fadeBoardAppearance} from './render.js'
 import {defaultSpacing,minSpacing,maxSpacing} from './model.js'
 import {groups} from './geometry.js'
 import {icon} from './icons.js'
@@ -142,6 +142,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  }
  button(view,'',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),'full','Toggle fullscreen')
  const theme=button(view,'',()=>{
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)fadeBoardAppearance()
   root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
   document.cookie='freeboardAppearance='+root.dataset.theme+'; path=/; max-age=31536000; SameSite=Strict'
   hide()
@@ -186,13 +187,35 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  menu.onclick=()=>{
   if(busy())return
   if(!pop.hidden&&pop.classList.contains('high')){hide();return}
-  show(menu,true);title('FreeBoard')
+  show(menu,true)
+  const heading=make(pop,'div','menu-title')
+  const brand=make(heading,'img')
+  brand.src='freeboard-icon.png';brand.alt=''
+  make(heading,'h3','','FreeBoard')
   const stack=make(pop,'div','stack')
-  for(const [name,key,fn] of [['New lesson','Ctrl N',docs.newDoc],['Open lesson','Ctrl O',docs.open],['Save','Ctrl S',()=>docs.save(false)],['Save as','Ctrl Shift S',()=>docs.save(true)],['Import PDF','',docs.pdf],['Print slide / Save PDF','',docs.print]]){
-   make(button(stack,name,()=>{hide();fn()}),'small','',key)
+  const actions=[
+   ['New lesson','Ctrl + N',docs.newDoc],
+   ['Open lesson','Ctrl + O',docs.open],
+   ['Save','Ctrl + S',()=>docs.save(false)],
+   ['Save as','Ctrl + Shift + S',()=>docs.save(true)],
+   ['Import PDF','',docs.pdf],
+   ['Print slide / Save PDF','',docs.print]
+  ]
+  for(const [name,,fn] of actions)button(stack,name,()=>{hide();fn()})
+  const shortcuts=make(pop,'details','shortcut-panel')
+  make(shortcuts,'summary','','Keyboard shortcuts')
+  const keys=make(shortcuts,'dl','shortcut-list')
+  const entries=[
+   ...actions.filter(([,key])=>key),
+   ['Undo','Ctrl + Z'],['Redo','Ctrl + Shift + Z'],
+   ['Pen','P'],['Eraser','E'],['Select','V'],['Lasso','L'],['Pan','H'],
+   ['Delete selection','Delete'],['Return to pen','Esc'],['Zoom','Ctrl + scroll']
+  ]
+  for(const [name,shortcut] of entries){
+   make(keys,'dt','',name)
+   const binding=make(keys,'dd')
+   make(binding,'kbd','',shortcut)
   }
-  title('Shortcuts');make(pop,'div','','P  Pen   ·   E  Eraser   ·   V  Select   ·   L  Lasso   ·   H  Pan')
-  make(pop,'p','','Delete removes the selection. Escape returns to the pen. Ctrl + wheel zooms around the pointer.')
  }
  function update(){
   const d=docRef(),i=d.index

@@ -66,11 +66,21 @@ try{
  const original=document.documentElement.dataset.theme
  check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text')
  theme.click()
+ const fade=get('appearance-fade')
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  check(fade&&getComputedStyle(fade).animationName==='fade-board-appearance','board starts a crossfade')
+ }
+ await new Promise(r=>setTimeout(r,450))
+ check(!get('appearance-fade'),'crossfade overlay is cleaned up')
  check(document.documentElement.dataset.theme!==original,'appearance toggle')
  check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text after theme toggle')
+ const darkUI=getComputedStyle(document.documentElement).getPropertyValue('--text').trim()
+ check(document.documentElement.dataset.theme!=='dark'||['#d7d7d7','rgb(215, 215, 215)'].includes(darkUI),'dark appearance uses soft gray text')
  check(getComputedStyle(get('view')).backdropFilter.includes('blur'),'glass surface')
  check(pixel(150,110)[3]&&pixel(150,110)[0]===(original==='dark'?24:255),'automatic ink stays visible')
  theme.click()
+ await new Promise(r=>setTimeout(r,450))
+ check(document.documentElement.dataset.theme===original,'appearance switches back')
  check(getComputedStyle(live).cursor.includes('data:image/svg+xml'),'pen cursor')
  find('Paper','tools').click();find('Grid').click()
  const paper=get('paper').getContext('2d').getImageData(36,15,1,1).data
@@ -90,7 +100,12 @@ try{
  let file=await (await fetch('fixture')).blob()
  window.showOpenFilePicker=async()=>[{getFile:async()=>file}]
  window.showSaveFilePicker=async()=>({name:'test.freeboard',createWritable:async()=>({write:async data=>file=new Blob([data]),close:async()=>{}})})
- click('menu');find('Import PDF').click()
+ click('menu')
+ const shortcuts=get('popup').querySelector('details')
+ check(shortcuts&&!shortcuts.open,'keyboard reference starts collapsed')
+ shortcuts.querySelector('summary').click()
+ check(shortcuts.open&&shortcuts.querySelector('kbd').textContent==='Ctrl + N','keyboard reference is readable on demand')
+ find('Import PDF').click()
  await new Promise(r=>setTimeout(r,900))
  check(get('toast').textContent==='Imported 2 slides','PDF import '+get('toast').textContent)
  slideMenu.click()
