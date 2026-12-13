@@ -39,3 +39,9 @@ The Edge test uses synthetic PointerEvents and substitutes file handles and poin
 - PDF input up to 128 MiB, rendered pages up to 240 MiB combined. Embedded raster paper limits deep zoom. Printing handles one page at a time. Instruments are outline graphics.
 - Optimize eraser scans and large-document recovery. Add recent files and persistent pen preferences. Check contrast after switching pages.
 - Remote history and synchronization pending GitHub connectivity. Fetch and compare before integrating. No force pushes. Hold licensing, public README and release work for explicit approval.
+
+## Appearance references
+
+- [Apple Typography](https://developer.apple.com/design/human-interface-guidelines/typography) supplies the macOS text roles and leading. FreeBoard maps their logical sizes to CSS pixels and uses locally available fonts.
+- [Apple Materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) inform the light and dark glass tints, the denser treatment for text-heavy popovers, and the separate paper layer.
+- [Apple’s design system overview](https://developer.apple.com/videos/play/wwdc2025/356/) uses rounded rectangles for compact macOS controls. Following [SwiftUI’s concentric corner rule](https://developer.apple.com/documentation/swiftui/edge/corner/style/concentric), nested radii subtract the inset from the container radius where their corners align. The outer CSS radii are FreeBoard values.
