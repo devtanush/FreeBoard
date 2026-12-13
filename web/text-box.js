@@ -1,3 +1,8 @@
+export function textRightEdgeContains(mark,x,y,tolerance){
+ if(mark?.kind!=='Text')return false
+ const [[,top],[right,bottom]]=mark.points
+ return Math.abs(x-right)<=tolerance&&y>=top-tolerance&&y<=bottom+tolerance
+}
 let metrics
 function setFont(context,size){
  const family=getComputedStyle(document.documentElement).getPropertyValue('--ui-font').trim()
@@ -39,7 +44,21 @@ export function drawText(context,mark){
 export function bindTextEditor(find){
  const dialog=find('text-editor'),form=find('text-form')
  const text=find('text-value'),size=find('text-size')
- let onCommit
+ const down=find('text-size-down'),up=find('text-size-up')
+ let onCommit,initialSize=24
+ function syncStepper(){
+  down.disabled=size.valueAsNumber<=Number(size.min)
+  up.disabled=size.valueAsNumber>=Number(size.max)
+ }
+ function step(delta){
+  if(!Number.isFinite(size.valueAsNumber))size.value=initialSize
+  if(delta<0)size.stepDown()
+  else size.stepUp()
+  syncStepper()
+ }
+ size.oninput=syncStepper
+ down.onclick=()=>step(-1)
+ up.onclick=()=>step(1)
  form.onsubmit=event=>{
   event.preventDefault()
   if(!text.value.trim()||!form.reportValidity())return
@@ -58,7 +77,8 @@ export function bindTextEditor(find){
   open:(value,px,commit,editing)=>{
    if(dialog.open)return
    find('text-editor-title').textContent=editing?'Edit text box':'Add text box'
-   text.value=value;size.value=px;onCommit=commit
+   initialSize=px
+   text.value=value;size.value=px;onCommit=commit;syncStepper()
    dialog.showModal()
    text.focus();text.setSelectionRange(value.length,value.length)
   }

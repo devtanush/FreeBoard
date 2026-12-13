@@ -15,9 +15,20 @@
  <form id="text-form">
   <h2 id="text-editor-title">Add text box</h2>
   <textarea id="text-value" aria-label="Text" rows="5" placeholder="Type or paste text" autofocus></textarea>
-  <div class="row text-actions">
-   <label>Size <input id="text-size" type="number" min="1" max="500" step="1" inputmode="numeric"> px</label>
-   <div><button type="button" id="text-cancel">Cancel</button><button type="submit" class="active">Done</button></div>
+  <div class="text-actions">
+   <div class="text-size-control">
+    <label for="text-size">Font size</label>
+    <div class="text-stepper">
+     <button type="button" id="text-size-down" aria-label="Decrease font size">−</button>
+     <input id="text-size" type="number" min="1" max="500" step="1" inputmode="numeric" aria-label="Font size in pixels">
+     <span aria-hidden="true">px</span>
+     <button type="button" id="text-size-up" aria-label="Increase font size">+</button>
+    </div>
+   </div>
+   <div class="text-buttons">
+    <button type="button" id="text-cancel">Cancel</button>
+    <button type="submit" id="text-commit">Done</button>
+   </div>
   </div>
  </form>
 </dialog>

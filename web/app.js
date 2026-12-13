@@ -1,7 +1,7 @@
 import {fresh,History,page} from './model.js'
 import {lassoSelection} from './lasso.js'
 import {imageAsset,clipboardPicture} from './images.js'
-import {bindTextEditor,textPlacement} from './text-box.js'
+import {bindTextEditor,textPlacement,textRightEdgeContains} from './text-box.js'
 import {bounds,constrain} from './geometry.js'
 import {sample,world,zoom,ink,PenSamples,straightenInk} from './ink.js'
 import {live,overlay,base,paint,layer,handles,resizeHandle,draw,hit,onImage,el,paperStyle,inkForPage} from './render.js'
@@ -10,7 +10,8 @@ import {documents} from './documents.js'
 import {reportWindowLifetime} from './window-lifetime.js'
 
 let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
-let selection=new Set()
+let selection=new Set(),slideMotion
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const p=()=>doc.pages[doc.index],v=()=>p().view
 const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,smoothing:80,straighten:true,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
 function notice(message){
@@ -35,7 +36,11 @@ function render(){
 }
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function changed(){docs.dirty();render()}
-function reset(){drag=null;polygon=[];selected=null;selection.clear();ui.hide()}
+function reset(){drag=null;polygon=[];selected=null;selection.clear();delete live.dataset.resize;ui.hide()}
+function animateSlide(){
+ slideMotion?.cancel()
+ if(!reduceMotion.matches)slideMotion=base.canvas.animate([{opacity:.76},{opacity:1}],{duration:110,easing:'ease-out'})
+}
 function choose(tool){
  if(drag)return
  reset();prefs.tool=tool
@@ -43,7 +48,9 @@ function choose(tool){
 }
 function go(i){
  if(!doc.pages[i]||drag)return
+ const moved=doc.index!==i
  reset();doc.index=i;syncDefaultInk();changed()
+ if(moved)animateSlide()
 }
 function pages(next,i){
  const before=doc.pages,j=doc.index
@@ -213,6 +220,19 @@ function drawLasso(points){
  overlay.stroke()
  overlay.restore()
 }
+function textEdgeAt(x,y){
+ const tolerance=8/v().z
+ const onRightEdge=mark=>textRightEdgeContains(mark,x,y,tolerance)
+ if(onRightEdge(selected))return selected
+ return p().marks.findLast(onRightEdge)??null
+}
+function updateResizeCursor(e){
+ if(prefs.tool==='select'&&(!drag||drag.original?.kind==='Text'&&drag.resize)){
+  const active=drag?drag.resize:textEdgeAt(...world(v(),e.clientX,e.clientY))
+  if(active){live.dataset.resize='text';return}
+ }
+ delete live.dataset.resize
+}
 function erase(x,y){
  const r=prefs.radius/v().z
  const a=p().marks.filter(m=>(!prefs.objects&&m.kind!=='Pen')||!hit(m,x,y,r))
@@ -248,7 +268,9 @@ live.onpointerdown=e=>{
   selection.clear();d.outline=[a];render()
  }else if(tool==='erase'){d.before=p().marks;erase(x,y)}
  else if(tool==='select'){
-  if(selected){
+  const edge=textEdgeAt(x,y)
+  if(edge){selected=edge;d.resize=true;live.dataset.resize='text'}
+  else if(selected){
    const [handleX,handleY]=resizeHandle(selected,v().z)
    d.resize=Math.hypot(x-handleX,y-handleY)<17/v().z
   }
@@ -307,7 +329,11 @@ function move(e){
   layer(overlay,v());if(d.mark)draw(overlay,inkForPage(d.mark,p()));if(selected)handles(selected,v().z)
  }
 }
-live.onpointermove=move
+live.onpointermove=event=>{
+ updateResizeCursor(event)
+ move(event)
+}
+live.onpointerleave=()=>{if(!drag)delete live.dataset.resize}
 live.ondblclick=event=>{
  if(prefs.tool==='select'&&selected?.kind==='Text'){
   const [x,y]=world(v(),event.clientX,event.clientY)
@@ -319,6 +345,7 @@ function end(e){
  if(!d||e.pointerId!==d.id)return
  if(e.type==='pointerup')move(e)
  drag=null
+ delete live.dataset.resize
  if(d.tool==='lasso'){
   if(e.type==='pointerup')selection=lassoSelection(p().marks,d.outline)
   render();return
@@ -347,6 +374,7 @@ function end(e){
  if(d.original&&d.mark&&(e.clientX!==d.sx||e.clientY!==d.sy))history.splice(after,after.indexOf(d.original),1,d.mark)
  else if(d.original)selected=d.original
  changed()
+ if(e.type==='pointerup')updateResizeCursor(e)
 }
 live.onpointerup=live.onpointercancel=live.onlostpointercapture=end
 live.oncontextmenu=e=>e.preventDefault()

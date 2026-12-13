@@ -40,7 +40,9 @@ try{
  click('clear');check(!pixel(150,110)[3]&&confirmations===0,'clear without confirmation')
  click('undo');check(pixel(150,110)[3],'undo')
  click('redo');check(!pixel(150,110)[3],'redo')
- click('undo');click('erase');stroke(150,110,150,110);check(!pixel(150,110)[3],'erase')
+ click('undo');click('erase')
+ check(getComputedStyle(live).cursor.startsWith('url('),'Eraser has an outline cursor')
+ stroke(150,110,150,110);check(!pixel(150,110)[3],'erase')
  click('undo')
  find('New','pages').click()
  check(!pixel(150,110)[3],'new slide')
@@ -136,6 +138,10 @@ try{
  click('text')
  stroke(325,270,325,270)
  check(get('text-editor').open,'Text tool opens a text box')
+ const fontSize=get('text-size')
+ const originalSize=fontSize.valueAsNumber
+ click('text-size-up');check(fontSize.valueAsNumber===originalSize+1,'font stepper increases size')
+ click('text-size-down');check(fontSize.valueAsNumber===originalSize,'font stepper decreases size')
  get('text-value').value='Pasted text\nSecond line'
  get('text-form').requestSubmit()
  check(!get('text-editor').open&&get('select').classList.contains('active'),'multiline text box is placed')
@@ -145,6 +151,11 @@ try{
  const textLayout=textPlacement(365,290,textLabel,24,Math.min(520,innerWidth*.72))
  const [textRight,textBottom]=textLayout.points[1]
  const textHandleY=(290+textBottom)/2
+ const hover=(x,y)=>live.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,pointerType:'mouse'}))
+ hover(textRight,292)
+ check(getComputedStyle(live).cursor==='ew-resize','right edge shows the resize cursor')
+ hover(370,300)
+ check(getComputedStyle(live).cursor==='default','away from the edge the resize cursor clears')
  stroke(textRight+6,textHandleY,365+6+75,textHandleY+65)
  const narrowText=textPlacement(365,290,textLabel,24,75-24*.4,true)
  check(narrowText.lines.length>textLayout.lines.length,'narrower boxes gain wrapped lines')

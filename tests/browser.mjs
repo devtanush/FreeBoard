@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 const host=spawn(process.argv[2]||'dotnet',process.argv[2]?['--test-server']:['bin/Debug/net10.0/FreeBoard.dll','--test-server'],{windowsHide:true,stdio:['ignore','pipe','inherit']})
+const browser=process.env.FREEBOARD_TEST_BROWSER||join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe')
 let edge,server
 let windowReports=0
 const timeout=setTimeout(()=>{console.error('Test timed out');edge?.kill();host.kill();process.exit(1)},55000)
@@ -37,11 +38,11 @@ try{
   res.end(await response.text())
  }).listen(0,'127.0.0.1')
  await once(server,'listening')
- edge=spawn(join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),['--headless','--disable-gpu','--no-first-run','--user-data-dir='+mkdtempSync(join(tmpdir(),'BoardEdge-')),'--window-size=1280,850','--dump-dom','--virtual-time-budget=10000','http://127.0.0.1:'+server.address().port+'/'],{windowsHide:true})
+ edge=spawn(browser,['--headless','--disable-gpu','--no-first-run','--user-data-dir='+mkdtempSync(join(tmpdir(),'BoardEdge-')),'--window-size=1280,850','--dump-dom','--virtual-time-budget=10000','http://127.0.0.1:'+server.address().port+'/'],{windowsHide:true})
  let output='',err=''
  edge.stdout.on('data',b=>output+=b);edge.stderr.on('data',b=>err+=b)
- await once(edge,'close')
- console.log(output.match(/<title>(.*?)<\/title>/s)?.[1]||err.slice(-800))
+ const [edgeCode]=await once(edge,'close')
+ console.log(output.match(/<title>(.*?)<\/title>/s)?.[1]||('Browser exit '+edgeCode+' '+err.slice(-1800)))
  assert.ok(output.includes('WORKFLOWS PASSED'))
  assert.ok(windowReports>0,'the app window registered with the desktop host')
  const restored=await (await fetch(url+'restore')).json()
@@ -49,7 +50,7 @@ try{
  assert.equal(restored.pages[0].background,5)
  console.log('Recovery readback passed')
  const layoutProfile=mkdtempSync(join(tmpdir(),'BoardLayout-'))
- edge=spawn(join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),['--headless','--disable-gpu','--no-first-run','--user-data-dir='+layoutProfile,'--window-size=1280,850','--dump-dom','--virtual-time-budget=5000','http://127.0.0.1:'+server.address().port+'/layout'],{windowsHide:true})
+ edge=spawn(browser,['--headless','--disable-gpu','--no-first-run','--user-data-dir='+layoutProfile,'--window-size=1280,850','--dump-dom','--virtual-time-budget=5000','http://127.0.0.1:'+server.address().port+'/layout'],{windowsHide:true})
  let layoutOutput=''
  edge.stdout.on('data',b=>layoutOutput+=b)
  await once(edge,'close')
