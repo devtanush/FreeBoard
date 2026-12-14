@@ -1,6 +1,7 @@
 import {defaultSpacing} from './model.js'
 import {ink} from './ink.js'
 import {picture} from './images.js'
+import {applyEraser} from './manual-eraser.js'
 import {drawText} from './text-box.js'
 import {bounds,paths} from './geometry.js'
 export const el=id=>document.getElementById(id)
@@ -17,7 +18,26 @@ export function layer(c,v,clear=true){
  c.setTransform(v.z*d,0,0,v.z*d,-v.x*v.z*d,-v.y*v.z*d)
 }
 const observedPictures=new WeakSet()
+const scratch=document.createElement('canvas')
 export function draw(c,m){
+ if(!m.erasures?.length){drawMark(c,m);return}
+ const transform=c.getTransform()
+ const [left,top,right,bottom]=bounds(m),pad=(m.width??0)*2+18
+ const low=new DOMPoint(left-pad,top-pad).matrixTransform(transform)
+ const high=new DOMPoint(right+pad,bottom+pad).matrixTransform(transform)
+ const x=Math.max(0,Math.floor(low.x)),y=Math.max(0,Math.floor(low.y))
+ const width=Math.min(c.canvas.width,Math.ceil(high.x))-x
+ const height=Math.min(c.canvas.height,Math.ceil(high.y))-y
+ if(width<=0||height<=0)return
+ if(scratch.width!==width||scratch.height!==height){scratch.width=width;scratch.height=height}
+ const buffer=scratch.getContext('2d')
+ buffer.resetTransform();buffer.clearRect(0,0,width,height)
+ buffer.setTransform(transform.a,transform.b,transform.c,transform.d,transform.e-x,transform.f-y)
+ drawMark(buffer,m)
+ for(const erasure of m.erasures)applyEraser(buffer,erasure)
+ c.save();c.resetTransform();c.drawImage(scratch,x,y);c.restore()
+}
+function drawMark(c,m){
  if(m.kind==='Image'){
   const asset=picture(m.image)
   if(!observedPictures.has(asset)){
@@ -34,6 +54,7 @@ export function draw(c,m){
  if(m.kind==='Text')return drawText(c,m)
  const [s,h]=paths(m)
  c.lineJoin=c.lineCap='round';c.strokeStyle=m.color;c.lineWidth=m.width
+ if(m.kind==='Dotted line')c.setLineDash([.01,m.width*2.7])
  c.stroke(s);c.setLineDash([m.width*2.5,m.width*2]);c.stroke(h);c.setLineDash([])
 }
 export function nearby(m,x,y,r){
@@ -98,7 +119,7 @@ export function paint(p,skip){
  }
  for(const m of p.marks){
   const [a,b,A,B]=bounds(m),r=(m.width??0)*2+18
-  if(m!==skip&&A+r>=x&&a-r<=x+W&&B+r>=y&&b-r<=y+H)draw(base,inkForPage(m,p))
+  if(m!==skip&&!(skip instanceof Set&&skip.has(m))&&A+r>=x&&a-r<=x+W&&B+r>=y&&b-r<=y+H)draw(base,inkForPage(m,p))
  }
 }
 export function onImage(fn){refresh=fn}

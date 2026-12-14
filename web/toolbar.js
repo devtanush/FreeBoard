@@ -188,7 +188,22 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    if(same&&was)return
    if(k==='pen'&&same)pen(b)
    if(k==='highlighter'&&same)highlighter(b)
-   if(k==='erase'&&same){show(b);range('Radius (px)','radius',3,90,1);check('Also erase geometry','objects')}
+   if(k==='erase'&&same){
+    show(b);title('Eraser')
+    const options=row()
+    const brush=button(options,'Manual eraser',()=>setMode(true))
+    const object=button(options,'Whole stroke',()=>setMode(false))
+    range('Radius (px)','radius',3,90,1)
+    const geometry=make(pop,'div')
+    check('Also erase geometry','objects',geometry)
+    function setMode(manual){
+     s.manualErase=manual
+     brush.setAttribute('aria-pressed',String(manual));brush.classList.toggle('active',manual)
+     object.setAttribute('aria-pressed',String(!manual));object.classList.toggle('active',!manual)
+     geometry.hidden=manual
+    }
+    setMode(s.manualErase)
+   }
    if(k==='shapes')shapes(b)
   },k,hint);a.id=k
  }
@@ -238,6 +253,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  selectionActions.setAttribute('role','group')
  selectionActions.setAttribute('aria-label','Selection actions')
  selectionActions.inert=true
+ const moveSelection=button(selectionActions,'Move selected',()=>edit('move-selected'),'moveSelection','Move selected together')
  button(selectionActions,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
  button(selectionActions,'Keep selected',()=>edit('keep-selected'),'keep','Keep selected and delete the other marks on this slide')
  for(const [key,action,tip] of [['minus',.8,'Zoom out'],['reset','reset','Reset to 100%'],['add',1.25,'Zoom in'],['fit','fit','Fit content']]){
@@ -396,6 +412,8 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const cursor=el('live'),penButton=el('pen')
   if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
+  moveSelection.classList.toggle('active',s.tool==='move-selection')
+  moveSelection.setAttribute('aria-pressed',String(s.tool==='move-selection'))
   const selected=hasSelection()
   if(selectionActions.inert===selected){
    if(!selected&&selectionActions.contains(document.activeElement))el(s.tool)?.focus({preventScroll:true})

@@ -1,5 +1,5 @@
 export const groups={
- 'Lines & planes':'Line|Arrow|Double arrow|Rectangle|Square|Circle|Ellipse|Triangle|Right triangle|Isosceles|Equilateral|Scalene|Parallelogram|Rhombus|Trapezium|Pentagon|Hexagon|Heptagon|Octagon|Regular polygon|Arc|Sector|Semicircle|Quarter circle|Free polygon',
+ 'Lines & planes':'Line|Dotted line|Arrow|Double arrow|Rectangle|Square|Circle|Ellipse|Triangle|Right triangle|Isosceles|Equilateral|Scalene|Parallelogram|Rhombus|Trapezium|Pentagon|Hexagon|Heptagon|Octagon|Regular polygon|Arc|Sector|Semicircle|Quarter circle|Free polygon',
  'Instruments':'X-axis|Y-axis|Axes|Coordinate grid|Number line|Angle|Right angle|Ruler|Protractor',
  'Solids':'Cube|Cuboid|Cylinder|Cone|Sphere|Hemisphere|Triangular prism|Square pyramid|Rectangular pyramid|Tetrahedron'
 }
@@ -43,9 +43,9 @@ export function paths(m,createPath=()=>new Path2D()){
  case 'Pen':case 'Free polygon':
   solid.moveTo(a[0],a[1]);for(const p of m.points)solid.lineTo(p[0],p[1])
   if(k!=='Pen')solid.closePath();break
- case 'Line':case 'Arrow':case 'Double arrow':
+ case 'Line':case 'Dotted line':case 'Arrow':case 'Double arrow':
   solid.moveTo(a[0],a[1]);solid.lineTo(b[0],b[1])
-  if(k!=='Line')head(b,a)
+  if(k==='Arrow'||k==='Double arrow')head(b,a)
   if(k==='Double arrow')head(a,b)
   break
  case 'Text':case 'Image':case 'Square':case 'Rectangle':solid.rect(x,y,w,h);break

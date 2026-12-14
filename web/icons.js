@@ -1,4 +1,5 @@
 const art={
+ moveSelection:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
  highlighter:'M4 17 15 6a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 21H4zm4-4 4 4M3 21h7',
  keep:'M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m13-5v4a1 1 0 0 1-1 1h-4M8.5 12l2.5 2.5 4.5-5',
  text:'M4 5h16M12 5v14m-4 0h8M4 5v3m16-3v3',

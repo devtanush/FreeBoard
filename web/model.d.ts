@@ -5,6 +5,6 @@ export interface StrokeOrShape {
 }
 export interface ImageMark {kind:'Image'; points:[[number,number],[number,number]]; image:{src:string}}
 export interface TextMark {kind:'Text'; points:[[number,number],[number,number]]; text:string; lines?:string[]; wrapWidth?:number; size:number; color:string; automaticInk?:boolean}
-export type Mark = StrokeOrShape | ImageMark | TextMark
+export type Mark = (StrokeOrShape | ImageMark | TextMark) & {erasures?:{radius:number;points:[number,number][] }[]}
 export interface Page {marks:Mark[]; view:Camera; background:number; spacing?:number; pdf?:string; size?:[number,number]}
 export interface Board {version:2;name:string;pages:Page[];index:number}

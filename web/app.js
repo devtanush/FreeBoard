@@ -1,4 +1,5 @@
 import {fresh,History,page,moveSlide} from './model.js'
+import {applyEraser,maskErasedObjects,transformMark} from './manual-eraser.js'
 import {lassoSelection} from './lasso.js'
 import {imageAsset,clipboardPicture} from './images.js'
 import {bindTextEditor,textPlacement,textRightEdgeContains} from './text-box.js'
@@ -10,10 +11,10 @@ import {documents} from './documents.js'
 import {reportWindowLifetime} from './window-lifetime.js'
 
 let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
-let selection=new Set(),slideMotion
+let selection=new Set(),slideMotion,toolBeforeMove='lasso'
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const p=()=>doc.pages[doc.index],v=()=>p().view
-const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,highlightColor:'#ffd54f',highlightWidth:28,highlightOpacity:30,smoothing:80,straighten:true,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
+const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,highlightColor:'#ffd54f',highlightWidth:28,highlightOpacity:30,smoothing:80,straighten:true,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false,manualErase:false}
 function notice(message){
  const t=el('toast');t.textContent=message;t.hidden=false
  clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)
@@ -23,9 +24,13 @@ function syncDefaultInk(){
 }
 function render(){
  frame=0
- paint(p(),drag?.original)
- if(selected)handles(selected,v().z)
- for(const item of selection)handles(item,v().z,false)
+ paint(p(),drag?.group??drag?.original)
+ if(drag?.group)previewGroup(drag)
+ else{
+  if(selected)handles(selected,v().z)
+  for(const item of selection)handles(item,v().z,false)
+ }
+ if(drag?.manual)applyEraser(base,drag.manual)
  if(drag?.outline)drawLasso(drag.outline)
  if(drag?.mark){
   if(drag.tool==='pen'&&drag.mark.points.length>1)drag.cursor=ink(overlay,drag.mark,0,false)
@@ -36,7 +41,7 @@ function render(){
 }
 function request(){if(!frame)frame=requestAnimationFrame(render)}
 function changed(){docs.dirty();render()}
-function reset(closePopup=true){drag=null;polygon=[];selected=null;selection.clear();delete live.dataset.resize;if(closePopup)ui.hide()}
+function reset(closePopup=true){drag=null;polygon=[];selected=null;selection.clear();if(prefs.tool==='move-selection')prefs.tool=toolBeforeMove;delete live.dataset.resize;if(closePopup)ui.hide()}
 function animateSlide(){
  slideMotion?.cancel()
  if(!reduceMotion.matches)slideMotion=base.canvas.animate([{opacity:.76},{opacity:1}],{duration:110,easing:'ease-out'})
@@ -92,6 +97,11 @@ function setSpacing(value,commitFrom){
 function edit(k){
  if(drag)return
  const a=p(),marks=a.marks
+ if(k==='move-selected'){
+  if(!selected&&!selection.size)return
+  if(prefs.tool!=='move-selection')toolBeforeMove=prefs.tool
+  prefs.tool='move-selection';ui.hide();render();return
+ }
  if(k==='clear'&&(marks.length||a.pdf)){
   const {pdf,size}=a
   history.run(()=>{a.marks=[];delete a.pdf;delete a.size},()=>{
@@ -244,12 +254,21 @@ function updateResizeCursor(e){
  }
  delete live.dataset.resize
 }
+function previewGroup(d){
+ layer(overlay,v())
+ overlay.save();overlay.translate(d.dx??0,d.dy??0)
+ for(const item of d.group){draw(overlay,inkForPage(item,p()));handles(item,v().z,false)}
+ overlay.restore()
+}
+function eraserCursor(x,y,r){
+ layer(overlay,v());overlay.beginPath();overlay.arc(x,y,r,0,7)
+ overlay.lineWidth=1.5/v().z;overlay.strokeStyle='#5791db';overlay.stroke()
+}
 function erase(x,y){
  const r=prefs.radius/v().z
  const a=p().marks.filter(m=>(!prefs.objects&&m.kind!=='Pen')||!hit(m,x,y,r))
  if(a.length!==p().marks.length){p().marks=a;paint(p())}
- layer(overlay,v());overlay.beginPath();overlay.arc(x,y,r,0,7)
- overlay.lineWidth=1.5/v().z;overlay.strokeStyle='#5791db';overlay.stroke()
+ eraserCursor(x,y,r)
 }
 live.onpointerdown=e=>{
  if(drag||e.button===2||document.body.inert)return
@@ -282,7 +301,16 @@ live.onpointerdown=e=>{
   draw(overlay,d.mark)
  }else if(tool==='lasso'){
   selection.clear();d.outline=[a];render()
- }else if(tool==='erase'){d.before=p().marks;erase(x,y)}
+ }else if(tool==='erase'){
+  d.before=p().marks
+  if(prefs.manualErase){
+   d.manual={radius:prefs.radius/v().z,points:[[x,y]]}
+   applyEraser(base,d.manual);eraserCursor(x,y,d.manual.radius)
+  }else erase(x,y)
+ }else if(tool==='move-selection'){
+  d.group=new Set([...selection,...(selected?[selected]:[])])
+  render()
+ }
  else if(tool==='select'){
   const edge=textEdgeAt(x,y)
   if(edge){selected=edge;d.resize=true;live.dataset.resize='text'}
@@ -324,6 +352,15 @@ function move(e){
   const [u,w]=d.outline.at(-1)
   if(Math.hypot(x-u,y-w)*v().z>=2||e.type==='pointerup')d.outline.push(b)
   layer(overlay,v());drawLasso(d.outline)
+ }else if(d.manual){
+  const previous=d.manual.points.at(-1)
+  if(previous[0]!==x||previous[1]!==y){
+   d.manual.points.push([x,y])
+   applyEraser(base,{radius:d.manual.radius,points:[previous,[x,y]]})
+  }
+  eraserCursor(x,y,d.manual.radius)
+ }else if(d.group){
+  d.dx=x-d.a[0];d.dy=y-d.a[1];previewGroup(d)
  }else if(d.tool==='erase'){
   const [u,w]=d.last||d.a,n=Math.max(1,Math.ceil(Math.hypot(x-u,y-w)*v().z/prefs.radius))
   for(let i=1;i<=n;i++)erase(u+(x-u)*i/n,w+(y-w)*i/n)
@@ -336,7 +373,7 @@ function move(e){
    const m=d.original,[l,t,r,h]=bounds(m)
    const dx=x-d.a[0],dy=y-d.a[1]
    if(!d.resize){
-    d.mark={...m,points:m.points.map(([u,w,...rest])=>[u+dx,w+dy,...rest])}
+    d.mark=transformMark(m,(u,w)=>[u+dx,w+dy])
    }else if(m.kind==='Text'){
     const wrap=r-l-m.size*.4+dx
     d.mark={...m,...textPlacement(l,t,m.text,m.size,wrap,true)}
@@ -345,8 +382,8 @@ function move(e){
     const width=r-l,height=h-t
     const ratio=m.kind==='Image'?Math.max(1/Math.min(width,height),1+(width*dx+height*dy)/(width*width+height*height)):null
     const [X,Y]=ratio===null?constrain(m.kind,[l,t],requested):[l+width*ratio,t+height*ratio]
-    const points=m.points.map(([u,w,...rest])=>[l+(u-l)*(X-l)/(width||1),t+(w-t)*(Y-t)/(height||1),...rest])
-    d.mark={...m,points}
+    const sx=width?(X-l)/width:1,sy=height?(Y-t)/height:1
+    d.mark=transformMark(m,(u,w)=>[l+(u-l)*sx,t+(w-t)*sy],Math.max(.01,Math.min(sx,sy)))
    }
    selected=d.mark
   }
@@ -373,6 +410,27 @@ function end(e){
  if(d.tool==='lasso'){
   if(e.type==='pointerup')selection=lassoSelection(p().marks,d.outline)
   render();return
+ }
+ if(d.manual){
+  const page=p(),before=page.marks
+  const after=maskErasedObjects(before,d.manual)
+  if(after!==before)history.run(()=>page.marks=after,()=>page.marks=before)
+  changed();return
+ }
+ if(d.group){
+  if(e.type==='pointerup'&&(d.dx||d.dy)){
+   const page=p(),before=page.marks,moved=new Set()
+   const after=before.map(mark=>{
+    if(!d.group.has(mark))return mark
+    const shifted=transformMark(mark,(x,y)=>[x+d.dx,y+d.dy])
+    moved.add(shifted)
+    return shifted
+   })
+   history.run(()=>page.marks=after,()=>page.marks=before)
+   selected=null;selection=moved
+   changed()
+  }else render()
+  return
  }
  if(d.tool==='pen'){
   // Commit only the stroke's bounding rectangle from the live canvas.

@@ -60,6 +60,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 #live[data-tool="pen"],#live[data-tool="highlighter"]{cursor:var(--pen-cursor)}
 #live[data-tool="hand"]{cursor:grab}
 #live[data-tool="select"]{cursor:default}
+#live[data-tool="move-selection"]{cursor:move}
 #live[data-tool="text"]{cursor:text}
 #live[data-tool="select"][data-resize="text"]{cursor:ew-resize}
 #live[data-tool="erase"]{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M3 16 14 5q2-2 4 0l5 5q2 2 0 4l-8 8H9L3 18q-1-1 0-2Zm5-5 10 8' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M3 16 14 5q2-2 4 0l5 5q2 2 0 4l-8 8H9L3 18q-1-1 0-2Zm5-5 10 8' fill='none' stroke='%23272727' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 13 13, crosshair}

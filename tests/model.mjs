@@ -1,3 +1,4 @@
+import {maskErasedObjects,transformMark} from '../web/manual-eraser.js'
 import {moveSlide} from '../web/model.js'
 import assert from 'node:assert/strict'
 import {fresh,verify,History,page} from '../web/model.js'
@@ -13,6 +14,13 @@ for(const kind of kinds){
 assert.deepEqual(bounds(a.marks.find(m=>m.kind==='Circle')),[0,0,20,20])
 h.splice(a.marks,0,a.marks.length);assert.equal(a.marks.length,0);h.back()
 assert.equal(a.marks.length,kinds.length)
+const erased=maskErasedObjects(a.marks,{points:[[8,5],[10,5]],radius:3})
+const masked=erased.find(m=>m.kind==='Dotted line')
+assert.ok(masked.erasures.length)
+const shifted=transformMark(masked,(x,y)=>[x+15,y-4])
+assert.deepEqual(shifted.erasures[0].points,[[23,1],[25,1]])
+const checkDoc={...d,pages:[{...a,marks:[shifted]}]}
+assert.deepEqual(verify(JSON.parse(JSON.stringify(checkDoc))),checkDoc)
 d.pages[1].pdf='data:image/png;base64,abc';d.pages[1].size=[100,100];d.pages[1].marks=[a.marks[0]]
 assert.deepEqual(verify(JSON.parse(JSON.stringify(d))),d)
 assert.throws(()=>verify({...d,index:20}))
