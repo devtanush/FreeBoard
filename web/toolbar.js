@@ -213,9 +213,12 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   showValue();updatePaperOptions()
  },'paper')
  for(const [k,label] of [['undo','Undo'],['redo','Redo'],['clear','Clear']])button(tool,label,()=>edit(k),k,label+({undo:' · Ctrl Z',redo:' · Ctrl Shift Z',clear:' this page'})[k]).id=k
- const removeSelection=button(tool,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
- const keepSelection=button(tool,'Keep selected',()=>edit('keep-selected'),'keep','Keep selected and delete the other marks on this slide')
- removeSelection.hidden=keepSelection.hidden=true
+ const selectionActions=make(tool,'div','selection-actions')
+ selectionActions.setAttribute('role','group')
+ selectionActions.setAttribute('aria-label','Selection actions')
+ selectionActions.inert=true
+ button(selectionActions,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
+ button(selectionActions,'Keep selected',()=>edit('keep-selected'),'keep','Keep selected and delete the other marks on this slide')
  for(const [key,action,tip] of [['minus',.8,'Zoom out'],['reset','reset','Reset to 100%'],['add',1.25,'Zoom in'],['fit','fit','Fit content']]){
   const a=button(view,'',()=>navigate(action),key,tip)
   if(key==='reset')a.id='zoom'
@@ -228,6 +231,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   hide()
   appearanceChanged()
  },'moon','Switch appearance')
+ theme.id='theme-toggle'
  const navigation=el('navigation')
  button(navigation,'Start',()=>navigate('top'),'top','Go to the top of this slide')
  button(navigation,'Latest',()=>navigate('last'),'last','Go to the latest mark')
@@ -371,7 +375,12 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const cursor=el('live'),penButton=el('pen')
   if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
-  removeSelection.hidden=keepSelection.hidden=!hasSelection()
+  const selected=hasSelection()
+  if(selectionActions.inert===selected){
+   if(!selected&&selectionActions.contains(document.activeElement))el(s.tool)?.focus({preventScroll:true})
+   selectionActions.inert=!selected
+   selectionActions.classList.toggle('is-open',selected)
+  }
   const dark=root.dataset.theme==='dark'
   const hint=dark?'Switch to light appearance':'Switch to dark appearance'
   if(theme.title!==hint){

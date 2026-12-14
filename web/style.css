@@ -265,3 +265,28 @@ section.slide-picker-away{
 .switch-control:focus-visible{outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.switch-control,.switch-control::before{transition:none}}
 @media(forced-colors:active){.switch-control{appearance:auto}.switch-control::before{display:none}}
+
+/* Resize the dock as its selection controls fade in or out. */
+.selection-actions{
+ display:flex;gap:4px;align-items:center;flex:none;inline-size:0;min-inline-size:0;
+ margin-inline-start:-4px;overflow:clip;opacity:0;translate:-3px 0;
+ interpolate-size:allow-keywords;white-space:nowrap;
+ transition:inline-size 160ms cubic-bezier(.2,.72,.3,1),opacity 130ms ease,translate 150ms ease,margin-inline-start 160ms ease
+}
+.selection-actions.is-open{inline-size:max-content;margin-inline-start:0;opacity:1;translate:0 0}
+.selection-actions:focus-within{overflow:visible}
+#theme-toggle svg,.pen-pressure:not([hidden]){animation:quick-fade 125ms ease-out both}
+.pen-behavior[open] .pen-advanced{animation:control-enter 135ms ease-out both}
+.pen-palette button::before,.pen-widths button,.slide-tile{
+ transition:background-color 130ms ease,box-shadow 130ms ease,border-color 130ms ease,scale 120ms ease
+}
+.pen-palette button:hover::before{scale:1.08}
+.slide-tile[aria-current]{outline:0;box-shadow:0 0 0 1px var(--accent)}
+.shortcut-panel summary,.pen-behavior summary{transition:background-color 125ms ease,color 125ms ease}
+.pen-behavior summary:hover{color:var(--text)}
+@keyframes quick-fade{from{opacity:.45}}
+@media(prefers-reduced-motion:reduce){
+ .selection-actions,.pen-palette button::before,.pen-widths button,.slide-tile,.shortcut-panel summary,.pen-behavior summary{transition:none}
+ #theme-toggle svg,.pen-pressure:not([hidden]),.pen-behavior[open] .pen-advanced{animation:none}
+ .pen-palette button:hover::before{scale:1}
+}
