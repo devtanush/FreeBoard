@@ -57,7 +57,7 @@
 body{margin:0;overflow:hidden;font:14px/1.35 var(--ui-font);color:var(--text);user-select:none;text-rendering:optimizeLegibility}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
 #live{cursor:crosshair}
-#live[data-tool="pen"]{cursor:var(--pen-cursor)}
+#live[data-tool="pen"],#live[data-tool="highlighter"]{cursor:var(--pen-cursor)}
 #live[data-tool="hand"]{cursor:grab}
 #live[data-tool="select"]{cursor:default}
 #live[data-tool="text"]{cursor:text}

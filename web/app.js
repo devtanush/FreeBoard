@@ -13,7 +13,7 @@ let doc=fresh(),history=new History(),drag,selected,polygon=[],frame,timer
 let selection=new Set(),slideMotion
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const p=()=>doc.pages[doc.index],v=()=>p().view
-const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,smoothing:80,straighten:true,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
+const prefs={automaticInk:true,tool:'pen',color:'#182334',width:4,highlightColor:'#ffd54f',highlightWidth:28,highlightOpacity:30,smoothing:80,straighten:true,curve:1,pressure:true,shape:'Line',sides:9,radius:20,objects:false}
 function notice(message){
  const t=el('toast');t.textContent=message;t.hidden=false
  clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)
@@ -271,8 +271,13 @@ live.onpointerdown=e=>{
  }
  live.setPointerCapture(e.pointerId)
  const d=drag={id:e.pointerId,a,tool,sx:e.clientX,sy:e.clientY,view:{...v()}}
- if(tool==='pen'){
+ if(tool==='pen'||tool==='highlighter'){
+  d.tool='pen'
   d.mark=mark('Pen',[a]);d.cursor=0
+  if(tool==='highlighter')Object.assign(d.mark,{
+   automaticInk:false,color:prefs.highlightColor,width:prefs.highlightWidth,
+   opacity:prefs.highlightOpacity/100,curve:0
+  })
   d.samples=new PenSamples(d.mark.points,v().z,prefs.smoothing/100)
   draw(overlay,d.mark)
  }else if(tool==='lasso'){
@@ -305,8 +310,16 @@ function move(e){
     d.samples.push(point)
    }
   }
-  if(!d.cursor&&d.mark.points.length>1)layer(overlay,v())
-  d.cursor=ink(overlay,d.mark,d.cursor,false)
+  if(d.mark.opacity!==undefined){
+   if(!d.previewFrame)d.previewFrame=requestAnimationFrame(()=>{
+    d.previewFrame=0
+    if(drag!==d)return
+    layer(overlay,v());draw(overlay,d.mark)
+   })
+  }else{
+   if(!d.cursor&&d.mark.points.length>1)layer(overlay,v())
+   d.cursor=ink(overlay,d.mark,d.cursor,false)
+  }
  }else if(d.tool==='lasso'){
   const [u,w]=d.outline.at(-1)
   if(Math.hypot(x-u,y-w)*v().z>=2||e.type==='pointerup')d.outline.push(b)
@@ -365,9 +378,10 @@ function end(e){
   // Commit only the stroke's bounding rectangle from the live canvas.
   const m=d.mark,z=v().z*devicePixelRatio
   d.samples.finish()
-  const corrected=prefs.straighten&&e.type==='pointerup'?straightenInk(m.points,v().z):null
+  if(d.previewFrame)cancelAnimationFrame(d.previewFrame)
+  const corrected=m.opacity===undefined&&prefs.straighten&&e.type==='pointerup'?straightenInk(m.points,v().z):null
   if(corrected){m.points=corrected;d.cursor=0}
-  if(m.points.length>1){
+  if(m.opacity!==undefined||m.points.length>1){
    if(!d.cursor)layer(overlay,v())
    ink(overlay,m,d.cursor,true)
   }
@@ -402,7 +416,7 @@ window.onkeydown=e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  if(k==='escape'&&ui.closeSlidePicker()){e.preventDefault();return}
  const actions=ctrl?{z:()=>edit(e.shiftKey?'redo':'undo'),y:()=>edit('redo'),s:()=>docs.save(e.shiftKey),o:docs.open,n:docs.newDoc}:
- {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),e:()=>choose('erase'),v:()=>choose('select'),t:()=>choose('text'),l:()=>choose('lasso'),h:()=>choose('hand')}
+ {delete:()=>edit('delete'),escape:()=>choose('pen'),enter:closePolygon,'+':()=>navigate(1.25),'=':()=>navigate(1.25),'-':()=>navigate(.8),p:()=>choose('pen'),m:()=>choose('highlighter'),e:()=>choose('erase'),v:()=>choose('select'),t:()=>choose('text'),l:()=>choose('lasso'),h:()=>choose('hand')}
  if(Object.hasOwn(actions,k)){e.preventDefault();actions[k]()}
 }
 window.onresize=request;onImage(request)

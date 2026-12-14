@@ -24,6 +24,7 @@ export function verify(d){
     if(m.kind==='Text'&&(typeof m.text!=='string'||m.lines!==undefined&&(!Array.isArray(m.lines)||!m.lines.every(line=>typeof line==='string'))||m.wrapWidth!==undefined&&(!valid(m.wrapWidth)||m.wrapWidth<=0)||!valid(m.size)||m.size<=0||!/^#[0-9a-f]{6}$/i.test(m.color)))throw Error('Invalid text box')
     continue
    }
+   if(m.opacity!==undefined&&(m.kind!=='Pen'||!Number.isFinite(m.opacity)||m.opacity<=0||m.opacity>=1))throw Error('Invalid highlighter opacity')
    if(!['Pen',...kinds].includes(m.kind)||!/^#[0-9a-f]{6}$/i.test(m.color)||!valid(m.width)||m.width<=0||m.width>1000||!valid(m.curve)||m.curve<0||m.curve>4||!Number.isInteger(m.sides)||m.sides<3||m.sides>64||!Array.isArray(m.points)||m.points.length<(m.kind==='Pen'?1:2)||!m.points.every(a=>Array.isArray(a)&&a.length>=2&&a.every(valid)&&(m.kind!=='Pen'||a.length>=3&&a[2]>=0&&a[2]<=1)))throw Error('Invalid ink or geometry')
   }
  }

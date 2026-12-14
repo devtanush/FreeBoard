@@ -12,6 +12,18 @@ try{
   }
  }
  const pixel=(x,y)=>ctx.getImageData(x,y,1,1).data
+ click('highlighter')
+ stroke(220,120,340,120)
+ const alpha=pixel(280,120)[3]
+ check(alpha>=74&&alpha<=80,'highlighter draws at 30 percent opacity')
+ click('highlighter')
+ const opacity=get('popup').querySelector('[aria-label="Opacity (%)"]')
+ opacity.value=50;opacity.dispatchEvent(new Event('input'))
+ stroke(220,170,340,170)
+ check(pixel(280,170)[3]>=125&&pixel(280,170)[3]<=130,'highlighter opacity setting applies')
+ click('undo')
+ check(pixel(280,170)[3]===0&&pixel(280,120)[3]===alpha,'highlight is undoable and repaints consistently')
+ click('undo');click('pen')
  let confirmations=0
  window.confirm=()=>{confirmations++;return true}
  stroke(100,110,200,110)

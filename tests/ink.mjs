@@ -50,4 +50,11 @@ assert.equal(segments.at(-1)[3],m.color)
 segments=[]
 ink(ctx,{...m,curve:0,points:[[0,0,.5],[10,10,.5],[20,0,.5]]})
 assert.deepEqual(segments[1].slice(4),[10,10])
+let markerPasses=0
+const markerContext={
+ globalAlpha:1,save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},
+ stroke(){assert.equal(this.globalAlpha,.3);markerPasses++}
+}
+ink(markerContext,{...m,opacity:.3,points:[[0,0,.5],[6,4,.5],[1,0,.5],[10,5,.5]]})
+assert.equal(markerPasses,1,'highlighter composites crossed segments as one stroke')
 console.log("Ink replay, pressure, fallback and focus tests passed")

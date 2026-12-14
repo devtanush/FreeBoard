@@ -147,6 +147,26 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   penRange(pressureCurve,'Pressure curve','curve',.25,2,.05)
   pressureCurve.hidden=!s.pressure
  }
+ function highlighter(b){
+  show(b);title('Highlighter')
+  const colors=make(pop,'div','pen-palette')
+  const choices=[]
+  for(const [label,color] of [['Yellow','#ffd54f'],['Green','#56d98e'],['Blue','#63baff'],['Pink','#ff81ae'],['Purple','#bb9aff']]){
+   const swatch=button(colors,'',()=>setColor(color),'',label)
+   swatch.style.setProperty('--ink-color',color);choices.push([swatch,color])
+  }
+  const custom=make(colors,'input')
+  custom.type='color';custom.title='Custom highlighter color'
+  custom.setAttribute('aria-label','Custom highlighter color')
+  function setColor(color){
+   s.highlightColor=color;custom.value=color
+   for(const [swatch,value] of choices)swatch.setAttribute('aria-pressed',String(color===value))
+  }
+  custom.oninput=()=>setColor(custom.value)
+  setColor(s.highlightColor)
+  range('Width (px)','highlightWidth',4,100,1)
+  range('Opacity (%)','highlightOpacity',10,75,1)
+ }
  function shapes(b){
   show(b);range('Regular polygon sides','sides',3,24,1)
   for(const [name,list] of Object.entries(groups)){
@@ -162,11 +182,12 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   }
  }
  const tool=el('tools'),view=el('view'),pages=el('pages')
- for(const [k,t,hint] of [['select','Select','V · Move objects. Drag the right handle to wrap text.'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
+ for(const [k,t,hint] of [['select','Select','V · Move objects. Drag the right handle to wrap text.'],['lasso','Lasso','L · Loop around marks to select them together'],['hand','Pan','H · Pan'],['text','Text','T · Add or edit a text box'],['pen','Pen','P · Tap again for ink settings'],['highlighter','Marker','Highlighter (M) · Tap again for settings'],['erase','Eraser','E · Tap again for size and object mode'],['shapes','Shapes','Choose a geometry tool']]){
   const a=button(tool,t,b=>{
    const same=s.tool===k;const was=hide();choose(k)
    if(same&&was)return
    if(k==='pen'&&same)pen(b)
+   if(k==='highlighter'&&same)highlighter(b)
    if(k==='erase'&&same){show(b);range('Radius (px)','radius',3,90,1);check('Also erase geometry','objects')}
    if(k==='shapes')shapes(b)
   },k,hint);a.id=k
@@ -360,7 +381,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const entries=[
    ...actions.filter(([,key])=>key),
    ['Undo','Ctrl + Z'],['Redo','Ctrl + Shift + Z'],
-   ['Pen','P'],['Text','T'],['Eraser','E'],['Select','V'],['Lasso','L'],['Pan','H'],
+   ['Pen','P'],['Highlighter','M'],['Text','T'],['Eraser','E'],['Select','V'],['Lasso','L'],['Pan','H'],
    ['Delete selection','Delete'],['Return to pen','Esc'],['Zoom','Ctrl + scroll']
   ]
   for(const [name,shortcut] of entries){
@@ -371,7 +392,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  }
  function update(){
   const d=docRef(),i=d.index
-  for(const k of ['pen','select','lasso','hand','text','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
+  for(const k of ['pen','highlighter','select','lasso','hand','text','shapes','erase'])el(k).classList.toggle('active',k===s.tool)
   const cursor=el('live'),penButton=el('pen')
   if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
