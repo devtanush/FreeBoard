@@ -190,19 +190,13 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    if(k==='highlighter'&&same)highlighter(b)
    if(k==='erase'&&same){
     show(b);title('Eraser')
-    const options=row()
-    const brush=button(options,'Manual eraser',()=>setMode(true))
-    const object=button(options,'Whole stroke',()=>setMode(false))
-    range('Radius (px)','radius',3,90,1)
     const geometry=make(pop,'div')
+    check('Manual eraser','manualErase',pop,enabled=>geometry.hidden=enabled)
+    make(pop,'small','eraser-mode-hint','Off erases whole strokes.')
+    range('Radius (px)','radius',3,90,1)
+    pop.append(geometry)
     check('Also erase geometry','objects',geometry)
-    function setMode(manual){
-     s.manualErase=manual
-     brush.setAttribute('aria-pressed',String(manual));brush.classList.toggle('active',manual)
-     object.setAttribute('aria-pressed',String(!manual));object.classList.toggle('active',!manual)
-     geometry.hidden=manual
-    }
-    setMode(s.manualErase)
+    geometry.hidden=s.manualErase
    }
    if(k==='shapes')shapes(b)
   },k,hint);a.id=k

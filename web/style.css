@@ -291,3 +291,5 @@ section.slide-picker-away{
  #theme-toggle svg,.pen-pressure:not([hidden]),.pen-behavior[open] .pen-advanced{animation:none}
  .pen-palette button:hover::before{scale:1}
 }
+
+.eraser-mode-hint{display:block;margin:0 0 7px;color:var(--secondary);font-size:11px}
