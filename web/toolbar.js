@@ -46,7 +46,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  }
  function show(b,high=false,isSlidePicker=false){
   hideImmediately()
-  pop.replaceChildren();pop.classList.toggle('high',high)
+  pop.replaceChildren();pop.classList.remove('pen-settings');pop.classList.toggle('high',high)
   pop.classList.toggle('slide-picker',isSlidePicker)
   pop.classList.toggle('slide-picker-away',isSlidePicker&&!reducedMotion.matches)
   pop.hidden=false
@@ -66,32 +66,86 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   r.min=min;r.max=max;r.step=step;r.value=s[k]
   r.oninput=()=>{s[k]=+r.value;t.textContent=label+' · '+s[k];fn()}
  }
- function check(label,k){
-  const a=make(pop,'label','row',label),r=make(a,'input');r.type='checkbox';r.checked=s[k];r.title=label;r.onchange=()=>s[k]=r.checked
+ function check(label,k,parent=pop,onChange=()=>{}){
+  const wrap=make(parent,'label','setting-switch')
+  make(wrap,'span','',label)
+  const input=make(wrap,'input','switch-control')
+  input.type='checkbox';input.setAttribute('role','switch');input.checked=s[k]
+  input.onchange=()=>{s[k]=input.checked;onChange(input.checked)}
+  return input
  }
+ let manualInk
  function pen(b){
-  show(b);title('Ink & outlines')
-  const palette=row()
+  show(b);pop.classList.add('pen-settings')
+  const colors=make(pop,'div','pen-group')
+  const colorHeader=make(colors,'div','pen-heading')
+  make(colorHeader,'h3','','Ink color')
+  const swatches=[]
+  const customLabel=make(colorHeader,'label','pen-custom')
+  make(customLabel,'span','','Custom')
+  const custom=make(customLabel,'input');custom.type='color';custom.title='Custom ink'
+  const palette=make(colors,'div','pen-palette')
   for(const color of ['#182334','#ffffff','#ee3545','#ff8825','#ffc21b','#1aa675','#00b5cc','#1769ed','#8055de','#ed508d','#765642']){
-   const c=button(palette,'',()=>{s.automaticInk=false;s.color=color;update();pen(b)},'',color)
-   make(c,'span','swatch'+(color===s.color?' selected':'')).style.background=color
+   const swatch=button(palette,'',()=>setColor(color),'',color)
+   swatch.style.setProperty('--ink-color',color)
+   swatches.push([swatch,color])
   }
-  button(palette,'Auto',()=>{s.automaticInk=true;appearanceChanged();pen(b)}).classList.toggle('active',s.automaticInk)
-  const custom=make(palette,'input');custom.type='color';custom.value=s.color;custom.title='Custom ink'
-  custom.oninput=()=>{s.automaticInk=false;s.color=custom.value;update();preview()}
-  const sizes=row()
-  for(const width of [1,2,4,6,10,16]){
-   const c=button(sizes,'',()=>{s.width=width;pen(b)},'',width+' px')
-   c.classList.toggle('active',width===s.width)
-   c.style.backgroundColor=s.color==='#ffffff'?'#575757':''
-   const dot=make(c,'span');dot.style.cssText='border-radius:50%;background:'+s.color+';width:'+width+'px;height:'+width+'px'
+  const automatic=check('Auto color','automaticInk',colors,enabled=>{
+   if(enabled)appearanceChanged()
+   else if(manualInk)s.color=manualInk
+   syncColor()
+  })
+  custom.oninput=()=>setColor(custom.value)
+  function setColor(color){
+   manualInk=color
+   s.automaticInk=false
+   s.color=color
+   syncColor()
   }
-  const bar=make(pop,'div')
-  function preview(){bar.style.cssText='margin:12px auto;border-radius:16px;background:'+s.color+';height:'+s.width+'px;box-shadow:0 0 0 1px var(--swatch-edge)'}
-  preview();range('Width (px)','width',.5,30,.5,preview)
-  range('Handwriting smoothing','smoothing',0,100,5)
-  check('Gently straighten long lines','straighten')
-  check('Use tablet pressure','pressure');range('Pressure curve','curve',.25,2,.05)
+  function syncColor(){
+   automatic.checked=s.automaticInk
+   custom.value=s.color
+   for(const [swatch,color] of swatches)swatch.setAttribute('aria-pressed',String(!s.automaticInk&&color===s.color))
+   pop.style.setProperty('--pen-sample',s.color)
+   update()
+  }
+
+  function penRange(parent,label,key,min,max,step,unit='',onInput=()=>{}){
+   const control=make(parent,'label','pen-range')
+   const line=make(control,'span','pen-range-label')
+   make(line,'span','',label)
+   const value=make(line,'output')
+   const slider=make(control,'input')
+   slider.type='range';slider.setAttribute('aria-label',label);slider.title=label
+   slider.min=min;slider.max=max;slider.step=step
+   function sync(){slider.value=s[key];value.textContent=s[key]+unit}
+   slider.oninput=()=>{s[key]=+slider.value;sync();onInput()}
+   sync()
+   return sync
+  }
+  const stroke=make(pop,'div','pen-group')
+  const widths=make(stroke,'div','pen-widths')
+  const presets=[1,2,4,6,10,16].map(width=>{
+   const chip=button(widths,'',()=>{s.width=width;syncWidth();syncPresets()},'',width+' px')
+   make(chip,'span').style.setProperty('--dot',Math.max(2,width)+'px')
+   return [chip,width]
+  })
+  function syncPresets(){
+   for(const [chip,width] of presets)chip.setAttribute('aria-pressed',String(s.width===width))
+  }
+  const syncWidth=penRange(stroke,'Width (px)','width',.5,30,.5,' px',syncPresets)
+  syncColor();syncPresets()
+
+  const behavior=make(pop,'details','pen-behavior')
+  make(behavior,'summary','','Stroke behavior')
+  const settings=make(behavior,'div','pen-advanced')
+  penRange(settings,'Handwriting smoothing','smoothing',0,100,5,'%')
+  check('Straighten long lines','straighten',settings)
+  const pressureCurve=make(settings,'div','pen-pressure')
+  check('Use tablet pressure','pressure',settings,enabled=>pressureCurve.hidden=!enabled)
+  settings.append(pressureCurve)
+  penRange(pressureCurve,'Pressure curve','curve',.25,2,.05)
+  pressureCurve.hidden=!s.pressure
  }
  function shapes(b){
   show(b);range('Regular polygon sides','sides',3,24,1)

@@ -17,15 +17,9 @@ async function checkLayout(width){
   observer.observe(doc.body,{attributes:true,attributeFilter:['inert']})
  })
  const tools=doc.getElementById('tools'),box=tools.getBoundingClientRect()
- const top=doc.getElementById('top-bar')
- check(top.contains(doc.getElementById('menu'))&&top.contains(doc.getElementById('view')),width+': lesson and view share one bar')
- const topBounds=top.getBoundingClientRect()
- check(Math.abs(topBounds.left)<1&&Math.abs(topBounds.right-width)<1,width+': top bar spans the viewport')
- check(topBounds.height<=42,width+': compact top bar')
- check(view.getComputedStyle(top).boxShadow.includes('inset'),width+': top bar has a layered rim')
  const style=view.getComputedStyle(tools)
  check(style.position==='relative',width+': toolbar anchors its own glass layer')
- for(const id of ['tools','top-bar','navigation','pages']){
+ for(const id of ['tools','view','navigation','pages']){
   const material=view.getComputedStyle(doc.getElementById(id))
   check(material.backdropFilter.includes('blur('),width+': '+id+' blurs the board directly')
   check(material.backgroundImage.includes('rgba('),width+': '+id+' lets the board show through')

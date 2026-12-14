@@ -16,7 +16,16 @@ try{
  window.confirm=()=>{confirmations++;return true}
  stroke(100,110,200,110)
  check(pixel(150,110)[3],'mouse')
- click('pen');check(get('popup').querySelector('[aria-label="Handwriting smoothing"]').value==='80','smoothing control')
+ click('pen')
+ const behavior=get('popup').querySelector('.pen-behavior')
+ check(behavior&&!behavior.open,'advanced pen settings are collapsed')
+ behavior.querySelector('summary').click()
+ const switches=[...behavior.querySelectorAll('[role=switch]')]
+ check(switches.length===2&&switches.every(control=>control.checked),'stroke switches are active')
+ const pressure=switches[1]
+ pressure.click();check(get('popup').querySelector('.pen-pressure').hidden,'turning pressure off hides the curve')
+ pressure.click();check(!get('popup').querySelector('.pen-pressure').hidden,'turning pressure on restores the curve')
+ check(behavior.querySelector('[aria-label="Handwriting smoothing"]').value==='80','smoothing control')
  get('popup').querySelector('[title="#ee3545"]').click();get('popup').querySelector('[title="10 px"]').click()
  stroke(100,180,200,180,'pen')
  check(pixel(150,180)[0]>200&&pixel(150,182)[3],'pressure and color')
@@ -103,7 +112,7 @@ try{
  check(getComputedStyle(document.body).color.match(/^rgb\((\d+), \1, \1\)$/),'neutral toolbar text after theme toggle')
  const darkUI=getComputedStyle(document.documentElement).getPropertyValue('--text').trim()
  check(document.documentElement.dataset.theme!=='dark'||['#d7d7d7','rgb(215, 215, 215)'].includes(darkUI),'dark appearance uses soft gray text')
- check(getComputedStyle(get('top-bar')).backdropFilter.includes('blur'),'glass surface')
+ check(getComputedStyle(get('view')).backdropFilter.includes('blur'),'glass surface')
  check(pixel(150,110)[3]&&pixel(150,110)[0]===(original==='dark'?24:255),'automatic ink stays visible')
  theme.click()
  await new Promise(r=>setTimeout(r,450))
