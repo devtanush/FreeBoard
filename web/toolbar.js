@@ -214,7 +214,8 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  },'paper')
  for(const [k,label] of [['undo','Undo'],['redo','Redo'],['clear','Clear']])button(tool,label,()=>edit(k),k,label+({undo:' · Ctrl Z',redo:' · Ctrl Shift Z',clear:' this page'})[k]).id=k
  const removeSelection=button(tool,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
- removeSelection.hidden=true
+ const keepSelection=button(tool,'Keep selected',()=>edit('keep-selected'),'keep','Keep selected and delete the other marks on this slide')
+ removeSelection.hidden=keepSelection.hidden=true
  for(const [key,action,tip] of [['minus',.8,'Zoom out'],['reset','reset','Reset to 100%'],['add',1.25,'Zoom in'],['fit','fit','Fit content']]){
   const a=button(view,'',()=>navigate(action),key,tip)
   if(key==='reset')a.id='zoom'
@@ -370,7 +371,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   const cursor=el('live'),penButton=el('pen')
   if(penButton.style.getPropertyValue('--ink')!==s.color)penButton.style.setProperty('--ink',s.color)
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
-  removeSelection.hidden=!hasSelection()
+  removeSelection.hidden=keepSelection.hidden=!hasSelection()
   const dark=root.dataset.theme==='dark'
   const hint=dark?'Switch to light appearance':'Switch to dark appearance'
   if(theme.title!==hint){

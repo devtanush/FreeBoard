@@ -99,9 +99,14 @@ function edit(k){
    if(pdf){a.pdf=pdf;a.size=size}
   })
  }
- if(k==='delete'&&(selected||selection.size)){
-  const remaining=marks.filter(m=>m!==selected&&!selection.has(m))
+ if(k==='delete'||k==='keep-selected'){
+  const isSelected=mark=>mark===selected||selection.has(mark)
+  if(!marks.some(isSelected))return
+  const keep=k==='keep-selected'
+  const remaining=marks.filter(mark=>isSelected(mark)===keep)
+  if(remaining.length===marks.length)return
   history.run(()=>a.marks=remaining,()=>a.marks=marks)
+  if(keep){changed();return}
  }
  reset()
  if(k==='undo')history.back()
