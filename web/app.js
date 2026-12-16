@@ -102,7 +102,12 @@ function edit(k){
   try{
    if(document.execCommand('copy'))return
   }catch{}
-  notice('Press Ctrl + C to copy the selection.')
+  const marks=selectedMarks()
+  if(marks.length)rememberCopy(JSON.stringify(marks),'Selection copied in FreeBoard')
+  return
+ }
+ if(k==='paste-selected'){
+  if(copiedFrom)pasteMarks(copiedFrom.payload)
   return
  }
  if(k==='move-selected'){
@@ -174,7 +179,7 @@ const docs=documents(docRef,(d)=>{
  pages(doc.pages.concat(imported),doc.pages.length)
 },notice,insertImage)
 const ui=toolbar({docRef,prefs,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history:()=>history,
- appearanceChanged:()=>{syncDefaultInk();render()},hasSelection:()=>Boolean(selected||selection.size),busy:()=>!!drag})
+ appearanceChanged:()=>{syncDefaultInk();render()},hasSelection:()=>Boolean(selected||selection.size),canPaste:()=>copiedFrom!==null,busy:()=>!!drag})
 syncDefaultInk()
 async function insertImage(file){
  const lesson=doc,target=p()
@@ -211,13 +216,22 @@ function openText(x,y,existing=null,initial=''){
 }
 const markClipboardType='application/x-freeboard-marks'
 let copiedFrom=null,lastPaste=null
+function selectedMarks(){
+ return p().marks.filter(mark=>mark===selected||selection.has(mark))
+}
+function rememberCopy(payload,message){
+ copiedFrom={page:p(),payload}
+ lastPaste=null
+ ui.update()
+ notice(message)
+}
 function clipboardBlocked(event){
  return document.body.inert||drag||textEditor.isOpen()||
   event.target.isContentEditable||event.target.closest?.('input,textarea,select')
 }
 window.addEventListener('copy',event=>{
  if(clipboardBlocked(event)||!event.clipboardData)return
- const marks=p().marks.filter(mark=>mark===selected||selection.has(mark))
+ const marks=selectedMarks()
  if(!marks.length)return
  const payload=JSON.stringify(marks)
  event.clipboardData.setData(markClipboardType,payload)
@@ -225,9 +239,7 @@ window.addEventListener('copy',event=>{
   event.clipboardData.setData('text/plain',marks.map(mark=>mark.text).join('\n'))
  }
  event.preventDefault()
- copiedFrom={page:p(),payload}
- lastPaste=null
- notice('Selection copied')
+ rememberCopy(payload,'Selection copied')
 })
 function pasteMarks(payload){
  let marks

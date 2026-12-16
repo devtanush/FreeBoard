@@ -1,4 +1,5 @@
 const art={
+ paste:'M9 5H6v16h12V5h-3M9 4h6v4H9zM9 12h6m-6 4h6',
  copy:'M8 8h11v12H8zM16 8V4H4v12h4',
  moveSelection:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',
  highlighter:'M4 17 15 6a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 21H4zm4-4 4 4M3 21h7',

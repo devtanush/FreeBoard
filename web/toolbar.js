@@ -2,7 +2,7 @@ import {el,draw,drawThumbnail,fadeBoardAppearance} from './render.js'
 import {defaultSpacing,minSpacing,maxSpacing} from './model.js'
 import {groups} from './geometry.js'
 import {icon} from './icons.js'
-export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history,appearanceChanged,hasSelection,busy}){
+export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,setSpacing,docs,history,appearanceChanged,hasSelection,canPaste,busy}){
  const pop=el('popup')
  const root=document.documentElement
  const themePref=document.cookie.split('; ').find(c=>c.startsWith('freeboardAppearance='))?.split('=')[1]
@@ -243,6 +243,8 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   showValue();updatePaperOptions()
  },'paper')
  for(const [k,label] of [['undo','Undo'],['redo','Redo'],['clear','Clear']])button(tool,label,()=>edit(k),k,label+({undo:' · Ctrl Z',redo:' · Ctrl Shift Z',clear:' this page'})[k]).id=k
+ const pasteSelection=button(tool,'Paste',()=>edit('paste-selected'),'paste','Paste copied FreeBoard marks')
+ pasteSelection.disabled=true
  const selectionActions=make(tool,'div','selection-actions')
  selectionActions.setAttribute('role','group')
  selectionActions.setAttribute('aria-label','Selection actions')
@@ -409,6 +411,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
   if(cursor.dataset.tool!==s.tool)cursor.dataset.tool=s.tool
   moveSelection.classList.toggle('active',s.tool==='move-selection')
   moveSelection.setAttribute('aria-pressed',String(s.tool==='move-selection'))
+  pasteSelection.disabled=!canPaste()
   const selected=hasSelection()
   if(selectionActions.inert===selected){
    if(!selected&&selectionActions.contains(document.activeElement))el(s.tool)?.focus({preventScroll:true})
