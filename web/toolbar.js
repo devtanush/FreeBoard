@@ -248,6 +248,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
  selectionActions.setAttribute('aria-label','Selection actions')
  selectionActions.inert=true
  const moveSelection=button(selectionActions,'Move selected',()=>edit('move-selected'),'moveSelection','Move selected together')
+ button(selectionActions,'Copy',()=>edit('copy-selected'),'copy','Copy selected marks (Ctrl+C)')
  button(selectionActions,'Delete',()=>edit('delete'),'remove','Delete selected marks (Delete)')
  button(selectionActions,'Keep selected',()=>edit('keep-selected'),'keep','Keep selected and delete the other marks on this slide')
  for(const [key,action,tip] of [['minus',.8,'Zoom out'],['reset','reset','Reset to 100%'],['add',1.25,'Zoom in'],['fit','fit','Fit content']]){
@@ -392,7 +393,7 @@ export function toolbar({docRef,prefs:s,choose,edit,navigate,slide,go,setPaper,s
    ...actions.filter(([,key])=>key),
    ['Undo','Ctrl + Z'],['Redo','Ctrl + Shift + Z'],
    ['Pen','P'],['Highlighter','M'],['Text','T'],['Eraser','E'],['Select','V'],['Lasso','L'],['Pan','H'],
-   ['Delete selection','Delete'],['Return to pen','Esc'],['Zoom','Ctrl + scroll']
+   ['Copy selection','Ctrl + C'],['Paste','Ctrl + V'],['Delete selection','Delete'],['Return to pen','Esc'],['Zoom','Ctrl + scroll']
   ]
   for(const [name,shortcut] of entries){
    make(keys,'dt','',name)

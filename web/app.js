@@ -1,3 +1,4 @@
+import {readClipboardMarks,markGroupCenter} from './mark-clipboard.js'
 import {fresh,History,page,moveSlide} from './model.js'
 import {applyEraser,maskErasedObjects,transformMark} from './manual-eraser.js'
 import {lassoSelection} from './lasso.js'
@@ -97,6 +98,13 @@ function setSpacing(value,commitFrom){
 function edit(k){
  if(drag)return
  const a=p(),marks=a.marks
+ if(k==='copy-selected'){
+  try{
+   if(document.execCommand('copy'))return
+  }catch{}
+  notice('Press Ctrl + C to copy the selection.')
+  return
+ }
  if(k==='move-selected'){
   if(!selected&&!selection.size)return
   if(prefs.tool!=='move-selection')toolBeforeMove=prefs.tool
@@ -201,8 +209,65 @@ function openText(x,y,existing=null,initial=''){
   changed()
  },Boolean(existing))
 }
+const markClipboardType='application/x-freeboard-marks'
+let copiedFrom=null,lastPaste=null
+function clipboardBlocked(event){
+ return document.body.inert||drag||textEditor.isOpen()||
+  event.target.isContentEditable||event.target.closest?.('input,textarea,select')
+}
+window.addEventListener('copy',event=>{
+ if(clipboardBlocked(event)||!event.clipboardData)return
+ const marks=p().marks.filter(mark=>mark===selected||selection.has(mark))
+ if(!marks.length)return
+ const payload=JSON.stringify(marks)
+ event.clipboardData.setData(markClipboardType,payload)
+ if(marks.every(mark=>mark.kind==='Text')){
+  event.clipboardData.setData('text/plain',marks.map(mark=>mark.text).join('\n'))
+ }
+ event.preventDefault()
+ copiedFrom={page:p(),payload}
+ lastPaste=null
+ notice('Selection copied')
+})
+function pasteMarks(payload){
+ let marks
+ try{
+  marks=readClipboardMarks(payload)
+  if(!marks.length)return
+ }catch{
+  notice('Could not paste the FreeBoard selection.')
+  return
+ }
+
+ const target=p(),zoomLevel=v().z
+ let dx=0,dy=0
+ if(lastPaste?.page===target&&lastPaste.payload===payload){
+  dx=lastPaste.dx;dy=lastPaste.dy
+ }else if(copiedFrom?.page!==target||copiedFrom.payload!==payload){
+  const [centerX,centerY]=markGroupCenter(marks)
+  const [x,y]=world(v(),innerWidth/2,innerHeight/2)
+  dx=x-centerX;dy=y-centerY
+ }else{
+  dx=18/zoomLevel;dy=18/zoomLevel
+ }
+ const pasted=marks.map(mark=>transformMark(mark,(x,y)=>[x+dx,y+dy]))
+ const before=target.marks,after=before.concat(pasted)
+ history.run(()=>target.marks=after,()=>target.marks=before)
+ lastPaste={page:target,payload,dx:dx+18/zoomLevel,dy:dy+18/zoomLevel}
+ reset()
+ selection=new Set(pasted)
+ toolBeforeMove=prefs.tool
+ prefs.tool='move-selection'
+ changed()
+}
 window.addEventListener('paste',event=>{
- if(document.body.inert||event.target.closest?.('input,textarea,[contenteditable="true"]'))return
+ if(clipboardBlocked(event))return
+ const payload=event.clipboardData?.getData(markClipboardType)
+ if(payload){
+  event.preventDefault()
+  pasteMarks(payload)
+  return
+ }
  const file=clipboardPicture(event.clipboardData)
  if(file){
   event.preventDefault()

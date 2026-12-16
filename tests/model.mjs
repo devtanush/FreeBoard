@@ -1,3 +1,4 @@
+import {readClipboardMarks,markGroupCenter} from '../web/mark-clipboard.js'
 import {maskErasedObjects,transformMark} from '../web/manual-eraser.js'
 import {moveSlide} from '../web/model.js'
 import assert from 'node:assert/strict'
@@ -43,3 +44,22 @@ for(let i=0;i<10000;i++)a.marks.push({...a.marks[0],kind:'Pen',points:Array.from
 a.marks.forEach(bounds);verify(JSON.parse(JSON.stringify(d)))
 console.timeEnd('10k stroke bounds and serialization')
 console.log(kinds.length,'geometry tools, slide edits, clear, history, annotation persistence passed')
+
+const copySource=[
+ {kind:'Pen',color:'#182334',width:4,curve:1,sides:9,points:[[20,40,.4,0,0],[160,40,.8,0,0]]},
+ {kind:'Pen',color:'#ffcc00',width:22,curve:0,sides:9,opacity:.3,points:[[25,100,.5,0,0],[130,100,.5,0,0]],erasures:[{radius:3,points:[[48,100]]}]}
+]
+const clipboardMarks=readClipboardMarks(JSON.stringify(copySource))
+assert.deepEqual(clipboardMarks,copySource)
+assert.notEqual(clipboardMarks[0],copySource[0])
+assert.deepEqual(markGroupCenter(clipboardMarks),[90,70])
+assert.throws(()=>readClipboardMarks(JSON.stringify([{kind:'External'}])))
+const clipboardShifted=clipboardMarks.map(mark=>transformMark(mark,(x,y)=>[x+18,y+18]))
+assert.deepEqual(clipboardShifted[1].erasures[0].points,[[66,118]])
+assert.deepEqual(clipboardShifted[0].points[0],[38,58,.4,0,0])
+const pasteHistory=new History(),sourceSlide={marks:copySource}
+pasteHistory.run(()=>sourceSlide.marks=copySource.concat(clipboardShifted),()=>sourceSlide.marks=copySource)
+assert.equal(sourceSlide.marks.length,4)
+pasteHistory.back()
+assert.strictEqual(sourceSlide.marks,copySource)
+console.log('Clipboard data, offset, erasure masks and undo passed')
